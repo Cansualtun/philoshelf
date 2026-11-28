@@ -352,6 +352,256 @@
   line-height: 1.5;
 }
 
+/* 30-Leaf Botanical Progress Tree Card */
+.tree-card {
+  margin-top: 20px;
+  background: #fffdf8;
+  border: 1px solid #d8ddce;
+  border-radius: 18px;
+  padding: 24px;
+  box-shadow: 0 2px 4px #29412c05, 0 10px 28px #29412c07;
+}
+
+.tree-card-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+
+.tree-stage-row {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+
+.tree-stage-row h2 {
+  font-family: Georgia, "Times New Roman", serif;
+  font-size: 28px;
+  font-weight: 400;
+  line-height: 1.15;
+  margin: 0;
+  color: #263f35;
+}
+
+.tree-stage-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 10px;
+  border-radius: 99px;
+  background: #eef2e5;
+  color: #355245;
+}
+
+.btn-share-tree {
+  border-radius: 30px;
+  padding: 8px 15px;
+  font-size: 12px;
+  font-weight: 600;
+  min-height: 36px;
+  background: #fbf3e8;
+  border: 1px solid #d9bfa0;
+  color: #7c522d;
+  transition: background .2s ease, transform .15s ease;
+}
+
+.btn-share-tree:hover {
+  background: #f5e6d2;
+  transform: translateY(-1px);
+}
+
+.tree-layout {
+  display: grid;
+  grid-template-columns: 1.05fr 0.95fr;
+  gap: 22px;
+  align-items: center;
+}
+
+.tree-canvas-wrap {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 6px 4px;
+  border-radius: 14px;
+  background: radial-gradient(circle at 50% 48%, #f4f6ec 0%, #fffdf8 76%);
+}
+
+.tree-svg {
+  width: 100%;
+  max-width: 310px;
+  height: auto;
+  display: block;
+}
+
+.tree-leaf {
+  cursor: pointer;
+  transition: opacity .2s ease;
+}
+
+.tree-leaf:hover {
+  opacity: .82;
+}
+
+.tree-hint {
+  font-size: 10.5px;
+  color: #7f8a78;
+}
+
+.tree-stats-side {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.tree-stage-summary {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.65;
+  color: #5f6c5d;
+  font-style: italic;
+  font-family: Georgia, "Times New Roman", serif;
+}
+
+.phase-list {
+  display: grid;
+  gap: 12px;
+}
+
+.phase-item {
+  display: grid;
+  gap: 6px;
+}
+
+.phase-head {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  font-size: 11.5px;
+}
+
+.phase-head strong {
+  color: #263f35;
+  font-weight: 650;
+}
+
+.phase-head span {
+  color: #7c8775;
+  font-size: 11px;
+}
+
+.phase-head b {
+  margin-left: auto;
+  color: #355245;
+  font-weight: 700;
+}
+
+.phase-bar {
+  height: 7px;
+  border-radius: 99px;
+  background: #eaeede;
+  overflow: hidden;
+}
+
+.phase-bar > div {
+  height: 100%;
+  border-radius: 99px;
+  background: #284638;
+  transition: width .35s ease;
+}
+
+.phase-bar > div.is-complete {
+  background: linear-gradient(90deg, #284638 0%, #a77b50 100%);
+}
+
+.milestone-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  padding-top: 4px;
+}
+
+.milestone-pill {
+  font-size: 10.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 99px;
+  background: #f3f4ec;
+  border: 1px solid #dce1d2;
+  color: #7b8674;
+}
+
+.milestone-pill.is-unlocked {
+  background: #fbf3e8;
+  border-color: #dec4a6;
+  color: #84562c;
+}
+
+/* Share Modal */
+.share-modal {
+  max-width: 450px;
+  max-height: 92svh;
+  overflow-y: auto;
+}
+
+.share-preview-frame {
+  border-radius: 14px;
+  background: #ecefe2;
+  border: 1px solid #d5dcc9;
+  padding: 12px;
+  display: grid;
+  place-items: center;
+  margin-bottom: 16px;
+}
+
+.share-preview-frame img {
+  display: block;
+  max-width: 100%;
+  border-radius: 10px;
+  box-shadow: 0 10px 28px #1f362c22;
+}
+
+.share-preview-frame.is-story img {
+  max-height: 390px;
+  width: auto;
+}
+
+.share-preview-frame.is-square img {
+  max-height: 340px;
+  width: auto;
+}
+
+.share-preview-loading {
+  padding: 80px 20px;
+  font-size: 12.5px;
+  color: #687365;
+}
+
+.share-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.share-copy-btn {
+  width: 100%;
+  margin-top: 10px;
+  background: transparent;
+  border: 0;
+  padding: 8px;
+  font-size: 12px;
+  color: #5b6b59;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.share-copy-btn:hover {
+  color: #263f35;
+}
+
 /* 30-Day Map */
 .series-section {
   margin-top: 32px;
@@ -999,8 +1249,22 @@
   }
 
   .progress-card,
+  .tree-card,
   .spotlight-card {
     padding: 18px;
+  }
+
+  .tree-layout {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+
+  .tree-stage-row h2 {
+    font-size: 24px;
+  }
+
+  .share-actions {
+    grid-template-columns: 1fr;
   }
 
   .progress-headline strong {

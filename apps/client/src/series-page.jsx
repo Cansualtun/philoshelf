@@ -1,5 +1,7 @@
 import React, {useEffect, useMemo, useRef, useState} from 'react';
 import {PlatformIcon} from './platform-icon.jsx';
+import {ProgressTree, getPhaseStats, getTreeStage} from './progress-tree.jsx';
+import {buildShareCaption, renderShareCardBlob} from './share-tree.js';
 import './series.css';
 
 const USER_REFRESH_KEY = 'philoshelf.user.refresh';
@@ -79,6 +81,12 @@ export function SeriesPage({onNavigateHome}) {
   const [authBusy, setAuthBusy] = useState(false);
   const [pendingDay, setPendingDay] = useState(null);
   const [confirmReset, setConfirmReset] = useState(false);
+
+  const [shareOpen, setShareOpen] = useState(false);
+  const [shareFormat, setShareFormat] = useState('story'); // 'story' | 'square'
+  const [sharePreviewUrl, setSharePreviewUrl] = useState('');
+  const [shareBlob, setShareBlob] = useState(null);
+  const [shareBusy, setShareBusy] = useState(false);
 
   const spotlightRef = useRef(null);
   const toastTimerRef = useRef(null);
@@ -180,16 +188,17 @@ export function SeriesPage({onNavigateHome}) {
   }, [config.title]);
 
   useEffect(() => {
-    if (!authModal) return;
+    if (!authModal && !shareOpen) return;
     const onKey = (e) => {
       if (e.key === 'Escape') {
         setAuthModal(null);
         setPendingDay(null);
+        setShareOpen(false);
       }
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [authModal]);
+  }, [authModal, shareOpen]);
 
   const completedMap = useMemo(() => {
     const map = new Map();
@@ -201,10 +210,105 @@ export function SeriesPage({onNavigateHome}) {
   const completedCount = completedMap.size;
   const percentage = Math.round((completedCount / totalDays) * 100);
   const streaks = useMemo(() => computeStreaks(completedMap, totalDays), [completedMap, totalDays]);
+  const treeStage = useMemo(() => getTreeStage(completedCount), [completedCount]);
+  const phaseStats = useMemo(() => getPhaseStats(completedMap), [completedMap]);
 
   const totalMinutes = useMemo(() => {
     return days.reduce((sum, item) => sum + (completedMap.has(item.day) ? item.duration_minutes || 15 : 0), 0);
   }, [days, completedMap]);
+
+  const completedDayNumbers = useMemo(() => [...completedMap.keys()].sort((a, b) => a - b), [completedMap]);
+
+  useEffect(() => {
+    if (!shareOpen) return;
+    let active = true;
+    let createdUrl = '';
+    setShareBusy(true);
+    renderShareCardBlob({
+      format: shareFormat,
+      seriesTitle: config.title || '15 Dakikalık Seri',
+      userName: user?.name || '',
+      completedDays: completedDayNumbers,
+      totalDays,
+      streak: streaks.current,
+      totalMinutes,
+    })
+      .then((blob) => {
+        if (!active) return;
+        createdUrl = URL.createObjectURL(blob);
+        setShareBlob(blob);
+        setSharePreviewUrl((prev) => {
+          if (prev) URL.revokeObjectURL(prev);
+          return createdUrl;
+        });
+      })
+      .catch(() => {
+        if (active) showToast('Paylaşım kartı oluşturulamadı.');
+      })
+      .finally(() => {
+        if (active) setShareBusy(false);
+      });
+    return () => {
+      active = false;
+      if (createdUrl) URL.revokeObjectURL(createdUrl);
+    };
+  }, [shareOpen, shareFormat, config.title, user?.name, completedDayNumbers, totalDays, streaks.current, totalMinutes]);
+
+  function downloadSharePng() {
+    if (!shareBlob) return;
+    const url = URL.createObjectURL(shareBlob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `philoshelf-agacim-${shareFormat === 'story' ? 'hikaye' : 'kare'}.png`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    showToast('Görsel indirildi ✓');
+  }
+
+  async function nativeShareTree() {
+    if (!shareBlob) return;
+    const fileName = `philoshelf-agacim-${shareFormat === 'story' ? 'hikaye' : 'kare'}.png`;
+    const file = new File([shareBlob], fileName, {type: 'image/png'});
+    const caption = buildShareCaption({
+      seriesTitle: config.title || '15 Dakikalık Seri',
+      completedCount,
+      totalDays,
+      totalMinutes,
+      streak: streaks.current,
+    });
+    if (navigator.canShare && navigator.canShare({files: [file]})) {
+      try {
+        await navigator.share({
+          title: `${config.title || '15 Dakikalık Seri'} · Philoshelf`,
+          text: caption,
+          files: [file],
+        });
+        showToast('Paylaşıldı ✓');
+        return;
+      } catch (err) {
+        if (err?.name === 'AbortError') return;
+      }
+    }
+    downloadSharePng();
+  }
+
+  async function copyShareCaption() {
+    const caption = buildShareCaption({
+      seriesTitle: config.title || '15 Dakikalık Seri',
+      completedCount,
+      totalDays,
+      totalMinutes,
+      streak: streaks.current,
+    });
+    try {
+      await navigator.clipboard.writeText(caption);
+      showToast('Paylaşım metni kopyalandı ✓');
+    } catch {
+      showToast('Metin kopyalanamadı.');
+    }
+  }
 
   const durationText = formatDuration(totalMinutes);
 
@@ -575,6 +679,73 @@ export function SeriesPage({onNavigateHome}) {
                     </p>
                   </div>
                 )}
+              </section>
+
+              {/* 30-Leaf Botanical Progress Tree & Phase Stats */}
+              <section className="tree-card" aria-label="İlerleme ağacın ve istatistikler">
+                <div className="tree-card-head">
+                  <div>
+                    <span className="micro-label">İLERLEME AĞACIN</span>
+                    <div className="tree-stage-row">
+                      <h2>{treeStage.name}</h2>
+                      <span className="tree-stage-pill">{completedCount} / {totalDays} yaprak</span>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    className="btn-share-tree"
+                    onClick={() => setShareOpen(true)}
+                  >
+                    Ağacını paylaş ↗
+                  </button>
+                </div>
+
+                <div className="tree-layout">
+                  <div className="tree-canvas-wrap">
+                    <ProgressTree
+                      completedSet={completedMap}
+                      selectedDay={activeDay?.day}
+                      onSelectDay={(dayNum) => focusDay(dayNum, true)}
+                    />
+                    <span className="tree-hint">Bir yaprağa tıklayarak o güne gidebilirsin</span>
+                  </div>
+
+                  <div className="tree-stats-side">
+                    <p className="tree-stage-summary">{treeStage.summary}</p>
+
+                    <div className="phase-list">
+                      {phaseStats.map((phase) => (
+                        <div className="phase-item" key={phase.label}>
+                          <div className="phase-head">
+                            <strong>{phase.label}</strong>
+                            <span>{phase.range}</span>
+                            <b>{phase.done}/10</b>
+                          </div>
+                          <div className="phase-bar" aria-hidden="true">
+                            <div
+                              className={phase.done === 10 ? 'is-complete' : ''}
+                              style={{width: `${phase.pct}%`}}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div className="milestone-row">
+                      {[10, 20, 30].map((m) => {
+                        const unlocked = completedCount >= m;
+                        return (
+                          <span
+                            key={m}
+                            className={`milestone-pill${unlocked ? ' is-unlocked' : ''}`}
+                          >
+                            {unlocked ? '✿' : '○'} {m}. Gün
+                          </span>
+                        );
+                      })}
+                    </div>
+                  </div>
+                </div>
               </section>
 
               {/* 30-Day Visual Progress Map */}
@@ -1002,6 +1173,89 @@ export function SeriesPage({onNavigateHome}) {
                   : 'Giriş yap →'}
               </button>
             </form>
+          </div>
+        </div>
+      )}
+
+      {/* Share Progress Tree Modal */}
+      {shareOpen && (
+        <div
+          className="auth-backdrop"
+          role="presentation"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setShareOpen(false);
+          }}
+        >
+          <div
+            className="auth-modal share-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="share-modal-title"
+          >
+            <button
+              type="button"
+              className="auth-close"
+              aria-label="Kapat"
+              onClick={() => setShareOpen(false)}
+            >
+              ×
+            </button>
+
+            <p className="kicker">AĞACINI PAYLAŞ</p>
+            <h2 id="share-modal-title">İlerlemeni kart olarak paylaş.</h2>
+
+            <div className="auth-switch" role="tablist" aria-label="Kart boyutu">
+              <button
+                type="button"
+                role="tab"
+                aria-selected={shareFormat === 'story'}
+                onClick={() => setShareFormat('story')}
+              >
+                Hikaye (9:16)
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={shareFormat === 'square'}
+                onClick={() => setShareFormat('square')}
+              >
+                Kare (1:1)
+              </button>
+            </div>
+
+            <div className={`share-preview-frame is-${shareFormat}`}>
+              {shareBusy || !sharePreviewUrl ? (
+                <div className="share-preview-loading">Kart hazırlanıyor...</div>
+              ) : (
+                <img
+                  src={sharePreviewUrl}
+                  alt={`Philoshelf ilerleme ağacı ${shareFormat === 'story' ? 'hikaye' : 'kare'} kartı önizlemesi`}
+                />
+              )}
+            </div>
+
+            <div className="share-actions">
+              <button
+                type="button"
+                className="btn-complete"
+                disabled={shareBusy || !shareBlob}
+                onClick={nativeShareTree}
+              >
+                Paylaş ↗
+              </button>
+              <button
+                type="button"
+                className="btn-completed"
+                disabled={shareBusy || !shareBlob}
+                onClick={downloadSharePng}
+              >
+                PNG İndir ↓
+              </button>
+            </div>
+
+            <button type="button" className="share-copy-btn" onClick={copyShareCaption}>
+              Paylaşım metnini kopyala
+            </button>
           </div>
         </div>
       )}
