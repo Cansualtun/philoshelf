@@ -125,6 +125,134 @@ test('kimlik doğrulama, token yenileme, içerik yaşam döngüsü', async () =>
       (await req('/admin/refresh', 'POST', {refreshToken: tokens.refreshToken})).status,
       401
     );
+
+    // 30 günlük seri & kullanıcı ilerleme akışı
+    const seriesPublic = await (await req('/series')).json();
+    assert.equal(seriesPublic.config.total_days, 30);
+    assert.equal(seriesPublic.days.length, 30);
+    assert.equal(seriesPublic.user, null);
+
+    const adminRelogin = await (await req('/admin/login', 'POST', {
+      email: 'altuncansu98@gmail.com',
+      password: 'Sarikedi98!',
+    })).json();
+
+    assert.equal(
+      (await req('/admin/series/config', 'PUT', {
+        title: '15 Dakikalık Felsefe Serisi',
+        subtitle: 'Her gün 15 dakika okuma',
+        duration_minutes: 15,
+      }, adminRelogin.accessToken)).status,
+      200
+    );
+    assert.equal(
+      (await req('/admin/series/days/1', 'PUT', {
+        title: 'Sokrates ve Merak',
+        description: 'İlk 15 dakikalık başlangıç.',
+        url: 'https://youtube.com/watch?v=test123',
+        duration_minutes: 15,
+        published: true,
+      }, adminRelogin.accessToken)).status,
+      200
+    );
+    assert.equal(
+      (await req('/admin/series/days/2', 'PUT', {
+        title: 'Taslak Gün',
+        description: 'Gizli içerik',
+        url: 'https://example.com/draft',
+        duration_minutes: 15,
+        published: false,
+      }, adminRelogin.accessToken)).status,
+      200
+    );
+
+    const afterEdit = await (await req('/series')).json();
+    assert.equal(afterEdit.config.title, '15 Dakikalık Felsefe Serisi');
+    assert.equal(afterEdit.days[0].title, 'Sokrates ve Merak');
+    assert.equal(afterEdit.days[1].published, 0);
+    assert.equal(afterEdit.days[1].description, '');
+    assert.equal(afterEdit.days[1].url, '');
+
+    const reg = await req('/auth/register', 'POST', {
+      name: 'Deniz',
+      email: 'deniz@example.com',
+      password: 'password123',
+    });
+    assert.equal(reg.status, 201);
+    let userAuth = await reg.json();
+    assert.equal(userAuth.user.name, 'Deniz');
+
+    // Duplicate email rejected
+    assert.equal(
+      (await req('/auth/register', 'POST', {
+        name: 'Deniz 2',
+        email: 'deniz@example.com',
+        password: 'password123',
+      })).status,
+      409
+    );
+
+    // User token cannot access admin routes
+    assert.equal((await req('/admin/links', 'GET', null, userAuth.accessToken)).status, 401);
+
+    // Progress updates
+    assert.equal((await req('/series/progress/1', 'PUT', {completed: true})).status, 401);
+    const done1 = await req('/series/progress/1', 'PUT', {completed: true}, userAuth.accessToken);
+    assert.equal(done1.status, 200);
+    assert.deepEqual((await done1.json()).progress.map((p) => p.day), [1]);
+
+    // Unpublished day cannot be completed
+    assert.equal(
+      (await req('/series/progress/2', 'PUT', {completed: true}, userAuth.accessToken)).status,
+      400
+    );
+
+    // Refresh rotation
+    const uRefresh = await req('/auth/refresh', 'POST', {refreshToken: userAuth.refreshToken});
+    assert.equal(uRefresh.status, 200);
+    const nextUserAuth = await uRefresh.json();
+    assert.equal(
+      (await req('/auth/refresh', 'POST', {refreshToken: userAuth.refreshToken})).status,
+      401
+    );
+    userAuth = nextUserAuth;
+
+    const withAuth = await (await req('/series', 'GET', null, userAuth.accessToken)).json();
+    assert.equal(withAuth.user.email, 'deniz@example.com');
+    assert.deepEqual(withAuth.progress.map((p) => p.day), [1]);
+
+    // Admin users listing, progress reset, and deletion
+    const adminUsers = await (await req('/admin/users', 'GET', null, adminRelogin.accessToken)).json();
+    assert.equal(adminUsers.users.length, 1);
+    assert.equal(adminUsers.users[0].email, 'deniz@example.com');
+    assert.deepEqual(adminUsers.users[0].completed_days, [1]);
+    assert.equal(adminUsers.users[0].completed_count, 1);
+
+    assert.equal(
+      (await req(`/admin/users/${adminUsers.users[0].id}/progress`, 'DELETE', null, adminRelogin.accessToken)).status,
+      200
+    );
+    const afterReset = await (await req('/admin/users', 'GET', null, adminRelogin.accessToken)).json();
+    assert.equal(afterReset.users[0].completed_count, 0);
+
+    // Re-check & uncheck day 1 via user endpoint
+    assert.equal((await req('/series/progress/1', 'PUT', {completed: true}, userAuth.accessToken)).status, 200);
+    const undone1 = await req('/series/progress/1', 'PUT', {completed: false}, userAuth.accessToken);
+    assert.equal(undone1.status, 200);
+    assert.deepEqual((await undone1.json()).progress, []);
+
+    assert.equal((await req('/auth/logout', 'POST', {refreshToken: userAuth.refreshToken})).status, 200);
+    assert.equal(
+      (await req('/auth/refresh', 'POST', {refreshToken: userAuth.refreshToken})).status,
+      401
+    );
+
+    assert.equal(
+      (await req(`/admin/users/${adminUsers.users[0].id}`, 'DELETE', null, adminRelogin.accessToken)).status,
+      200
+    );
+    const afterDelete = await (await req('/admin/users', 'GET', null, adminRelogin.accessToken)).json();
+    assert.equal(afterDelete.users.length, 0);
   } finally {
     if (child?.exitCode === null) await stop();
     await rm(dir, {recursive: true, force: true});

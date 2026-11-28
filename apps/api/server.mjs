@@ -42,7 +42,58 @@ CREATE TABLE IF NOT EXISTS refresh_tokens(
   created_at INTEGER NOT NULL,
   FOREIGN KEY(admin_id) REFERENCES admins(id) ON DELETE CASCADE
 );
+CREATE TABLE IF NOT EXISTS series_config(
+  id INTEGER PRIMARY KEY CHECK(id=1),
+  title TEXT NOT NULL,
+  subtitle TEXT NOT NULL,
+  duration_minutes INTEGER NOT NULL DEFAULT 15,
+  total_days INTEGER NOT NULL DEFAULT 30
+);
+INSERT OR IGNORE INTO series_config VALUES(
+  1,
+  '15 Dakikalık Seri',
+  '30 gün boyunca her gün 15 dakika. Düzenli okuma ve düşünme yolculuğunu adım adım takip et.',
+  15,
+  30
+);
+CREATE TABLE IF NOT EXISTS series_days(
+  day INTEGER PRIMARY KEY CHECK(day >= 1 AND day <= 30),
+  title TEXT NOT NULL DEFAULT '',
+  description TEXT NOT NULL DEFAULT '',
+  url TEXT NOT NULL DEFAULT '',
+  duration_minutes INTEGER NOT NULL DEFAULT 15,
+  published INTEGER NOT NULL DEFAULT 1
+);
+CREATE TABLE IF NOT EXISTS users(
+  id INTEGER PRIMARY KEY,
+  name TEXT NOT NULL,
+  email TEXT NOT NULL UNIQUE COLLATE NOCASE,
+  password_hash TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE TABLE IF NOT EXISTS user_refresh_tokens(
+  id INTEGER PRIMARY KEY,
+  user_id INTEGER NOT NULL,
+  token_hash TEXT NOT NULL UNIQUE,
+  expires_at INTEGER NOT NULL,
+  created_at INTEGER NOT NULL,
+  FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+);
+CREATE TABLE IF NOT EXISTS user_series_progress(
+  user_id INTEGER NOT NULL,
+  day INTEGER NOT NULL CHECK(day >= 1 AND day <= 30),
+  completed_at TEXT NOT NULL DEFAULT (datetime('now')),
+  PRIMARY KEY(user_id, day),
+  FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
+);
 `);
+
+const seedDayStmt = db.prepare(
+  'INSERT OR IGNORE INTO series_days(day, title, description, url, duration_minutes, published) VALUES (?, ?, ?, ?, ?, ?)'
+);
+for (let d = 1; d <= 30; d++) {
+  seedDayStmt.run(d, `${d}. Gün`, '', '', 15, 1);
+}
 
 const ACCESS_TTL_SEC = 15 * 60;
 const REFRESH_TTL_SEC = 30 * 24 * 60 * 60;
@@ -63,13 +114,13 @@ function b64urlJson(value) {
   return Buffer.from(JSON.stringify(value)).toString('base64url');
 }
 
-function signAccessToken(admin) {
+function signToken(subject, typ) {
   const header = b64urlJson({alg: 'HS256', typ: 'JWT'});
   const now = Math.floor(Date.now() / 1000);
   const payload = b64urlJson({
-    sub: String(admin.id),
-    email: admin.email,
-    typ: 'access',
+    sub: String(subject.id),
+    email: subject.email,
+    typ,
     iat: now,
     exp: now + ACCESS_TTL_SEC,
   });
@@ -78,7 +129,15 @@ function signAccessToken(admin) {
   return `${data}.${sig}`;
 }
 
-function verifyAccessToken(token) {
+function signAccessToken(admin) {
+  return signToken(admin, 'access');
+}
+
+function signUserAccessToken(user) {
+  return signToken(user, 'user_access');
+}
+
+function verifyToken(token, expectedTyp) {
   const parts = String(token || '').split('.');
   if (parts.length !== 3) return null;
   const [header, payload, sig] = parts;
@@ -93,9 +152,17 @@ function verifyAccessToken(token) {
   } catch {
     return null;
   }
-  if (body.typ !== 'access' || !body.sub || !body.exp) return null;
+  if (body.typ !== expectedTyp || !body.sub || !body.exp) return null;
   if (body.exp < Math.floor(Date.now() / 1000)) return null;
   return body;
+}
+
+function verifyAccessToken(token) {
+  return verifyToken(token, 'access');
+}
+
+function verifyUserAccessToken(token) {
+  return verifyToken(token, 'user_access');
 }
 
 function hashToken(token) {
@@ -133,6 +200,38 @@ function rotateRefreshToken(oldToken) {
   };
 }
 
+function issueUserRefreshToken(userId) {
+  const token = randomBytes(32).toString('base64url');
+  const now = Math.floor(Date.now() / 1000);
+  db.prepare(
+    'INSERT INTO user_refresh_tokens(user_id, token_hash, expires_at, created_at) VALUES (?, ?, ?, ?)'
+  ).run(userId, hashToken(token), now + REFRESH_TTL_SEC, now);
+  return token;
+}
+
+function revokeUserRefreshToken(token) {
+  db.prepare('DELETE FROM user_refresh_tokens WHERE token_hash = ?').run(hashToken(token));
+}
+
+function rotateUserRefreshToken(oldToken) {
+  const row = db.prepare(
+    'SELECT id, user_id, expires_at FROM user_refresh_tokens WHERE token_hash = ?'
+  ).get(hashToken(oldToken));
+  if (!row) return null;
+  if (row.expires_at < Math.floor(Date.now() / 1000)) {
+    db.prepare('DELETE FROM user_refresh_tokens WHERE id = ?').run(row.id);
+    return null;
+  }
+  db.prepare('DELETE FROM user_refresh_tokens WHERE id = ?').run(row.id);
+  const user = db.prepare('SELECT id, name, email FROM users WHERE id = ?').get(row.user_id);
+  if (!user) return null;
+  return {
+    accessToken: signUserAccessToken(user),
+    refreshToken: issueUserRefreshToken(user.id),
+    user,
+  };
+}
+
 function bearer(req) {
   const h = req.headers.authorization || '';
   return h.startsWith('Bearer ') ? h.slice(7) : '';
@@ -142,6 +241,41 @@ function requireAdmin(req) {
   const payload = verifyAccessToken(bearer(req));
   if (!payload) return null;
   return db.prepare('SELECT id, email FROM admins WHERE id = ?').get(Number(payload.sub));
+}
+
+function requireUser(req) {
+  const payload = verifyUserAccessToken(bearer(req));
+  if (!payload) return null;
+  return db.prepare('SELECT id, name, email FROM users WHERE id = ?').get(Number(payload.sub));
+}
+
+function getUserProgress(userId) {
+  return db
+    .prepare('SELECT day, completed_at FROM user_series_progress WHERE user_id = ? ORDER BY day')
+    .all(userId);
+}
+
+function seriesDayFields(b) {
+  if (typeof b.title !== 'string' || b.title.length > 120) {
+    throw Error('Gün başlığı 0–120 karakter olmalı');
+  }
+  if (typeof b.description !== 'string' || b.description.length > 400) {
+    throw Error('Açıklama en fazla 400 karakter olmalı');
+  }
+  let cleanUrl = '';
+  if (typeof b.url === 'string' && b.url.trim()) {
+    const u = new URL(b.url.trim());
+    if (!['https:', 'http:'].includes(u.protocol)) throw Error('Geçerli bir http/https bağlantısı girin');
+    if (u.username || u.password) throw Error('Bağlantı kimlik bilgisi içeremez');
+    cleanUrl = u.href;
+  } else if (b.url !== undefined && typeof b.url !== 'string') {
+    throw Error('Bağlantı geçersiz');
+  }
+  const duration = Number(b.duration_minutes ?? 15);
+  if (!Number.isInteger(duration) || duration < 1 || duration > 180) {
+    throw Error('Süre 1–180 dakika arasında tam sayı olmalı');
+  }
+  return [b.title.trim(), b.description.trim(), cleanUrl, duration, b.published ? 1 : 0];
 }
 
 async function body(req) {
@@ -200,7 +334,134 @@ export const server = http.createServer(async (req, res) => {
       return send(200, {
         profile: db.prepare('SELECT name, bio FROM settings WHERE id = 1').get(),
         links: db.prepare('SELECT * FROM links WHERE active = 1 ORDER BY position, id').all(),
+        series: db.prepare('SELECT title, duration_minutes, total_days FROM series_config WHERE id = 1').get(),
       });
+    }
+
+    if (path === '/api/series' && req.method === 'GET') {
+      const config = db
+        .prepare('SELECT title, subtitle, duration_minutes, total_days FROM series_config WHERE id = 1')
+        .get();
+      const rawDays = db
+        .prepare('SELECT day, title, description, url, duration_minutes, published FROM series_days ORDER BY day')
+        .all();
+      const days = rawDays.map((row) =>
+        row.published
+          ? row
+          : {
+              day: row.day,
+              title: '',
+              description: '',
+              url: '',
+              duration_minutes: row.duration_minutes,
+              published: 0,
+            }
+      );
+      const user = requireUser(req);
+      return send(200, {
+        config,
+        days,
+        user: user || null,
+        progress: user ? getUserProgress(user.id) : [],
+      });
+    }
+
+    if (path === '/api/auth/register' && req.method === 'POST') {
+      const b = await body(req);
+      const name = typeof b.name === 'string' ? b.name.trim() : '';
+      const email = typeof b.email === 'string' ? b.email.trim().toLowerCase() : '';
+      if (!name || name.length > 80) {
+        return send(400, {error: 'Ad 1–80 karakter olmalı'});
+      }
+      if (!isEmail(email) || typeof b.password !== 'string' || b.password.length < 8 || b.password.length > 200) {
+        return send(400, {error: 'Geçerli bir e-posta ve en az 8 karakterli şifre girin'});
+      }
+      const exists = db.prepare('SELECT id FROM users WHERE email = ?').get(email);
+      if (exists) {
+        return send(409, {error: 'Bu e-posta ile zaten bir hesap var'});
+      }
+      const passwordHash = await bcrypt.hash(b.password, 10);
+      const result = db
+        .prepare('INSERT INTO users(name, email, password_hash) VALUES (?, ?, ?)')
+        .run(name, email, passwordHash);
+      const user = {id: Number(result.lastInsertRowid), name, email};
+      return send(201, {
+        accessToken: signUserAccessToken(user),
+        refreshToken: issueUserRefreshToken(user.id),
+        expiresIn: ACCESS_TTL_SEC,
+        user,
+      });
+    }
+
+    if (path === '/api/auth/login' && req.method === 'POST') {
+      const b = await body(req);
+      if (!isEmail(b.email) || typeof b.password !== 'string' || b.password.length < 8 || b.password.length > 200) {
+        return send(400, {error: 'E-posta veya şifre geçersiz'});
+      }
+      const user = db
+        .prepare('SELECT id, name, email, password_hash FROM users WHERE email = ?')
+        .get(String(b.email).trim().toLowerCase());
+      if (!user || !(await bcrypt.compare(b.password, user.password_hash))) {
+        return send(401, {error: 'E-posta veya şifre hatalı'});
+      }
+      const safeUser = {id: user.id, name: user.name, email: user.email};
+      return send(200, {
+        accessToken: signUserAccessToken(safeUser),
+        refreshToken: issueUserRefreshToken(safeUser.id),
+        expiresIn: ACCESS_TTL_SEC,
+        user: safeUser,
+      });
+    }
+
+    if (path === '/api/auth/refresh' && req.method === 'POST') {
+      const b = await body(req);
+      if (typeof b.refreshToken !== 'string' || !b.refreshToken) {
+        return send(400, {error: 'Yenileme anahtarı gerekli'});
+      }
+      const rotated = rotateUserRefreshToken(b.refreshToken);
+      if (!rotated) return send(401, {error: 'Oturum süresi dolmuş, lütfen tekrar giriş yapın'});
+      return send(200, {...rotated, expiresIn: ACCESS_TTL_SEC});
+    }
+
+    if (path === '/api/auth/logout' && req.method === 'POST') {
+      const b = await body(req);
+      if (typeof b.refreshToken === 'string' && b.refreshToken) revokeUserRefreshToken(b.refreshToken);
+      return send(200, {ok: true});
+    }
+
+    if (path === '/api/series/progress' && req.method === 'GET') {
+      const user = requireUser(req);
+      if (!user) return send(401, {error: 'İlerlemeyi görmek için giriş yapın'});
+      return send(200, {user, progress: getUserProgress(user.id)});
+    }
+
+    if (path === '/api/series/progress' && req.method === 'DELETE') {
+      const user = requireUser(req);
+      if (!user) return send(401, {error: 'Oturum gerekli'});
+      db.prepare('DELETE FROM user_series_progress WHERE user_id = ?').run(user.id);
+      return send(200, {ok: true, progress: []});
+    }
+
+    const progressMatch = path.match(/^\/api\/series\/progress\/(\d+)$/);
+    if (progressMatch && req.method === 'PUT') {
+      const user = requireUser(req);
+      if (!user) return send(401, {error: 'İlerlemeyi kaydetmek için giriş yapın'});
+      const day = Number(progressMatch[1]);
+      if (!Number.isInteger(day) || day < 1 || day > 30) {
+        return send(400, {error: 'Gün 1–30 arasında olmalı'});
+      }
+      const b = await body(req);
+      const completed = Boolean(b.completed);
+      if (completed) {
+        const dayRow = db.prepare('SELECT published FROM series_days WHERE day = ?').get(day);
+        if (!dayRow || !dayRow.published) {
+          return send(400, {error: 'Bu gün henüz yayında değil'});
+        }
+        db.prepare('INSERT OR IGNORE INTO user_series_progress(user_id, day) VALUES (?, ?)').run(user.id, day);
+      } else {
+        db.prepare('DELETE FROM user_series_progress WHERE user_id = ? AND day = ?').run(user.id, day);
+      }
+      return send(200, {ok: true, progress: getUserProgress(user.id)});
     }
 
     if (path === '/api/admin/login' && req.method === 'POST') {
@@ -289,6 +550,104 @@ export const server = http.createServer(async (req, res) => {
               )
               .run(...fields(await body(req)), id);
       return send(result.changes ? 200 : 404, result.changes ? {ok: true} : {error: 'Bağlantı bulunamadı'});
+    }
+
+    if (path === '/api/admin/series' && req.method === 'GET') {
+      const config = db
+        .prepare('SELECT title, subtitle, duration_minutes, total_days FROM series_config WHERE id = 1')
+        .get();
+      const days = db
+        .prepare('SELECT day, title, description, url, duration_minutes, published FROM series_days ORDER BY day')
+        .all();
+      const userCount = db.prepare('SELECT COUNT(*) AS count FROM users').get().count;
+      const totalCompletions = db.prepare('SELECT COUNT(*) AS count FROM user_series_progress').get().count;
+      return send(200, {config, days, stats: {userCount, totalCompletions}});
+    }
+
+    if (path === '/api/admin/series/config' && req.method === 'PUT') {
+      const b = await body(req);
+      const duration = Number(b.duration_minutes ?? 15);
+      if (
+        typeof b.title !== 'string' ||
+        !b.title.trim() ||
+        b.title.length > 100 ||
+        typeof b.subtitle !== 'string' ||
+        b.subtitle.length > 320 ||
+        !Number.isInteger(duration) ||
+        duration < 1 ||
+        duration > 180
+      ) {
+        throw Error('Seri ayarları geçersiz');
+      }
+      db.prepare('UPDATE series_config SET title = ?, subtitle = ?, duration_minutes = ? WHERE id = 1').run(
+        b.title.trim(),
+        b.subtitle.trim(),
+        duration
+      );
+      return send(200, {ok: true});
+    }
+
+    const dayMatch = path.match(/^\/api\/admin\/series\/days\/(\d+)$/);
+    if (dayMatch && req.method === 'PUT') {
+      const day = Number(dayMatch[1]);
+      if (!Number.isInteger(day) || day < 1 || day > 30) {
+        return send(400, {error: 'Gün 1–30 arasında olmalı'});
+      }
+      const v = seriesDayFields(await body(req));
+      db.prepare(
+        'UPDATE series_days SET title = ?, description = ?, url = ?, duration_minutes = ?, published = ? WHERE day = ?'
+      ).run(...v, day);
+      const updated = db
+        .prepare('SELECT day, title, description, url, duration_minutes, published FROM series_days WHERE day = ?')
+        .get(day);
+      return send(200, {ok: true, day: updated});
+    }
+
+    if (path === '/api/admin/users' && req.method === 'GET') {
+      const rows = db
+        .prepare('SELECT id, name, email, created_at FROM users ORDER BY id DESC')
+        .all();
+      const progressRows = db
+        .prepare('SELECT user_id, day, completed_at FROM user_series_progress ORDER BY day')
+        .all();
+      const byUser = new Map();
+      for (const p of progressRows) {
+        let entry = byUser.get(p.user_id);
+        if (!entry) {
+          entry = {days: [], lastActivity: null};
+          byUser.set(p.user_id, entry);
+        }
+        entry.days.push(p.day);
+        if (!entry.lastActivity || p.completed_at > entry.lastActivity) {
+          entry.lastActivity = p.completed_at;
+        }
+      }
+      const users = rows.map((u) => {
+        const info = byUser.get(u.id);
+        return {
+          ...u,
+          completed_days: info ? info.days : [],
+          completed_count: info ? info.days.length : 0,
+          last_activity: info ? info.lastActivity : null,
+        };
+      });
+      return send(200, {users});
+    }
+
+    const userProgressResetMatch = path.match(/^\/api\/admin\/users\/(\d+)\/progress$/);
+    if (userProgressResetMatch && req.method === 'DELETE') {
+      const userId = Number(userProgressResetMatch[1]);
+      const exists = db.prepare('SELECT id FROM users WHERE id = ?').get(userId);
+      if (!exists) return send(404, {error: 'Kullanıcı bulunamadı'});
+      db.prepare('DELETE FROM user_series_progress WHERE user_id = ?').run(userId);
+      return send(200, {ok: true});
+    }
+
+    const userDeleteMatch = path.match(/^\/api\/admin\/users\/(\d+)$/);
+    if (userDeleteMatch && req.method === 'DELETE') {
+      const userId = Number(userDeleteMatch[1]);
+      const result = db.prepare('DELETE FROM users WHERE id = ?').run(userId);
+      return send(result.changes ? 200 : 404, result.changes ? {ok: true} : {error: 'Kullanıcı bulunamadı'});
     }
 
     return send(404, {error: 'Bulunamadı'});

@@ -1,18 +1,25 @@
 import React, {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {PlatformIcon} from './platform-icon.jsx';
+import {SeriesPage} from './series-page.jsx';
 import './style.css';
 
 function destination(url) {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
 }
-function App() {
+function isSeriesPath(pathname) {
+  return /^\/series\/?$/i.test(pathname);
+}
+function LinksPage({onNavigateSeries}) {
   const [data, setData] = useState(null);
   const [error, setError] = useState(false);
   const [loading, setLoading] = useState(true);
   const [category, setCategory] = useState('Tümü');
   const [page, setPage] = useState(0);
   const [pageSize, setPageSize] = useState(4);
+  useEffect(() => {
+    document.title = 'Philoshelf · Düşünceye açılan kapılar';
+  }, []);
   useEffect(() => {
     const resize = () => {
       const size = window.innerHeight < 740 ? 3 : 4;
@@ -37,6 +44,9 @@ function App() {
   const categories = ['Tümü', ...new Set(data?.links.map(link => link.category) || [])];
   const filtered = data?.links.filter(link => category === 'Tümü' || link.category === category) || [];
   const pages = Math.ceil(filtered.length / pageSize);
+  const seriesTitle = data?.series?.title || '15 Dakikalık Seri';
+  const seriesDays = data?.series?.total_days || 30;
+  const seriesMinutes = data?.series?.duration_minutes || 15;
   return <div className="link-site">
     <div className="ambient ambient-one" aria-hidden="true"/>
     <div className="ambient ambient-two" aria-hidden="true"/>
@@ -47,6 +57,25 @@ function App() {
         <h1>{data?.profile.name || 'Philoshelf'}<span>.</span></h1>
         <p className="profile-bio">{data?.profile.bio || 'Bir kitap, bir fikir, yeni bir bakış.'}</p>
       </header>
+      <a
+        href="/series"
+        className="series-banner"
+        onClick={e => {
+          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+          e.preventDefault();
+          onNavigateSeries();
+        }}
+      >
+        <div className="series-banner-copy">
+          <span className="series-banner-kicker">
+            <span className="series-banner-dot" aria-hidden="true"/>
+            {seriesDays} GÜN · GÜNDE {seriesMinutes} DK
+          </span>
+          <strong>{seriesTitle}</strong>
+          <span>30 günlük yolculuğunu adım adım takip et</span>
+        </div>
+        <span className="series-banner-cta" aria-hidden="true">Başla →</span>
+      </a>
       <section className="destinations" aria-label="Philoshelf bağlantıları" aria-busy={loading}>
         <div className="section-label"><span>KEŞFET, OKU, BİRLİKTE DÜŞÜN.</span><span aria-hidden="true">↘</span></div>
         {categories.length > 2 && <nav className="filters" aria-label="Kategoriler">{categories.map(item => <button key={item} aria-pressed={category === item} onClick={() => { setCategory(item); setPage(0); }}>{item}</button>)}</nav>}
@@ -63,5 +92,24 @@ function App() {
       <footer className="profile-footer"><span className="footer-line"/><p>MERAKLA BİR ARADA <span aria-hidden="true">✳</span></p><span className="footer-line"/></footer>
     </main>
   </div>;
+}
+function App() {
+  const [pathname, setPathname] = useState(() => window.location.pathname);
+  useEffect(() => {
+    const onPop = () => setPathname(window.location.pathname);
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, []);
+  function navigate(nextPath) {
+    if (window.location.pathname !== nextPath) {
+      window.history.pushState({}, '', nextPath);
+      setPathname(nextPath);
+      window.scrollTo({top: 0});
+    }
+  }
+  if (isSeriesPath(pathname)) {
+    return <SeriesPage onNavigateHome={() => navigate('/')}/>;
+  }
+  return <LinksPage onNavigateSeries={() => navigate('/series')}/>;
 }
 createRoot(document.getElementById('root')).render(<App/>);
