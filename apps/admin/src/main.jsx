@@ -37,6 +37,8 @@ function App() {
   });
   const [seriesDays, setSeriesDays] = useState([]);
   const [seriesStats, setSeriesStats] = useState({userCount: 0, totalCompletions: 0});
+  const [books, setBooks] = useState([]);
+  const [bookSearch, setBookSearch] = useState('');
   const [users, setUsers] = useState([]);
   const [userQuery, setUserQuery] = useState('');
   const [userFilter, setUserFilter] = useState('all');
@@ -100,10 +102,11 @@ function App() {
   }
 
   async function load(token = accessToken) {
-    const [d, s, u] = await Promise.all([
+    const [d, s, u, tree] = await Promise.all([
       api('/links', 'GET', null, token),
       api('/series', 'GET', null, token),
       api('/users', 'GET', null, token),
+      api('/books/2027', 'GET', null, token),
     ]);
     setLinks(d.links);
     setProfile(d.profile);
@@ -111,6 +114,7 @@ function App() {
     setSeriesDays(s.days);
     setSeriesStats(s.stats);
     setUsers(u.users || []);
+    setBooks(tree.books || []);
     const current = s.days.find((item) => item.day === selectedDay) || s.days[0];
     if (current) {
       setSelectedDay(current.day);
@@ -176,6 +180,7 @@ function App() {
         setConnected(false);
         setLinks([]);
         setUsers([]);
+        setBooks([]);
       }
     });
   }
@@ -311,6 +316,10 @@ function App() {
                 }}
               >
                 Katılımcılar ({users.length})
+              </button>
+              <button type="button" className={tab === 'books' ? 'selected' : ''}
+                onClick={()=>{setTab('books');setMessage('');}}>
+                Kitap Ağacı ({books.length})
               </button>
             </nav>
             {tab === 'links' ? (
@@ -620,6 +629,33 @@ function App() {
                   </form>
                 </section>
               </div>
+            ) : tab === 'books' ? (
+              <section className="panel">
+                <div className="day-nav">
+                  <h2>2027 Kitap Ağacı <span className="count">{books.length}</span></h2>
+                  <button type="button" disabled={busy} onClick={()=>action(async ()=>{
+                    const result = await api('/books/2027');
+                    setBooks(result.books);
+                  })}>Yenile</button>
+                </div>
+                <label>Önerilerde ara
+                  <input type="search" placeholder="Kitap, yazar, ad, rumuz veya e-posta" value={bookSearch}
+                    onChange={e=>setBookSearch(e.target.value)}/>
+                </label>
+                {(() => {
+                  const query = bookSearch.trim().toLocaleLowerCase('tr');
+                  const matches = books.filter(b=>[b.title,b.author,b.name,b.email,b.guest_name,b.reason]
+                    .some(value=>value?.toLocaleLowerCase('tr').includes(query)));
+                  if (!matches.length) return <p>{books.length ? 'Eşleşen öneri yok.' : 'Henüz kitap önerilmedi.'}</p>;
+                  return matches.map(b=><article key={b.id} style={{borderBottom:'1px solid #ccd1c3',paddingBlock:16,overflowWrap:'anywhere'}}>
+                    <strong>{b.title} · {b.author}</strong>
+                    <p style={{whiteSpace:'pre-wrap'}}>{b.reason || 'Öneri nedeni belirtilmemiş.'}</p>
+                    <small>{b.user_id ? `Üye #${b.user_id} · ${b.name} · ${b.email}` :
+                      b.guest_name ? `Misafir · ${b.guest_name}` : 'Kimlik bilgisi yok'}
+                      {b.created_at && ' · '+formatDate(b.created_at)}</small>
+                  </article>);
+                })()}
+              </section>
             ) : (
               <section className="panel">
                 <div className="day-nav">

@@ -48,18 +48,22 @@ test('kimlik doğrulama, token yenileme, içerik yaşam döngüsü', async () =>
   try {
     await start();
     const bookPath = '/books/2027';
-    const suggestion = {reader: crypto.randomUUID(), title: 'Dönüşüm', author: 'Franz Kafka', reason: 'Yabancılaşmayı çok iyi anlatıyor.'};
+    const suggestion = {guestName:'Okur',reader: crypto.randomUUID(), title: 'Dönüşüm', author: 'Franz Kafka', reason: 'Yabancılaşmayı çok iyi anlatıyor.'};
     assert.equal((await req(bookPath, 'POST', {...suggestion, title:' '})).status, 400);
     for (const reason of [undefined, '  ', 'a'.repeat(501)]) {
       assert.equal((await req(bookPath, 'POST', {...suggestion, reason})).status, 400);
     }
     const firstBook = await (await req(bookPath, 'POST', suggestion)).json();
     assert.ok(firstBook.id);
-    const updated = await (await req(bookPath, 'POST', {...suggestion, title:'Dava'})).json();
+    const updated = await (await req(bookPath, 'POST', {...suggestion, id:firstBook.id, title:'Dava'})).json();
     assert.deepEqual(updated, {id:firstBook.id, title:'Dava', author:'Franz Kafka', reason:suggestion.reason});
+    const second = await (await req(bookPath, 'POST', {...suggestion,title:'Şato'})).json();
+    const third = await (await req(bookPath, 'POST', suggestion)).json();
+    assert.equal((await req(bookPath, 'POST', suggestion)).status,409);
+    assert.equal((await req(bookPath, 'POST', {...suggestion,id:second.id,reader:crypto.randomUUID()})).status,404);
     const other = await (await req(bookPath, 'POST', {...suggestion, reader:crypto.randomUUID()})).json();
     assert.notEqual(other.id, firstBook.id);
-    assert.deepEqual(await (await req(bookPath)).json(), [other, updated]);
+    assert.deepEqual(await (await req(bookPath)).json(), [other, third, second, updated]);
 
 
     assert.equal((await req('/admin/links', 'GET', null)).status, 401);
@@ -119,7 +123,7 @@ test('kimlik doğrulama, token yenileme, içerik yaşam döngüsü', async () =>
 
     await stop();
     await start();
-    assert.deepEqual(await (await req(bookPath)).json(), [other, updated]);
+    assert.deepEqual(await (await req(bookPath)).json(), [other, third, second, updated]);
 
 
     const again = await req('/admin/login', 'POST', {
@@ -197,7 +201,21 @@ test('kimlik doğrulama, token yenileme, içerik yaşam döngüsü', async () =>
     assert.equal(reg.status, 201);
     let userAuth = await reg.json();
     assert.equal(userAuth.user.name, 'Deniz');
+    assert.equal((await req('/admin/books/2027')).status,401);
+    const memberBook = await (await req(bookPath,'POST',suggestion,userAuth.accessToken)).json();
+    const adminBooks = await (await req('/admin/books/2027','GET',null,adminRelogin.accessToken)).json();
+    assert.equal(adminBooks.books[0].email,'deniz@example.com');
+    assert.equal(adminBooks.books[0].id,memberBook.id);
+    assert.equal(adminBooks.books[1].guest_name,'Okur');
+    const publicBooks = await (await req(bookPath)).json();
+    assert.deepEqual(Object.keys(publicBooks[0]).sort(),['author','id','reason','title']);
 
+    for (const title of ['İkinci', 'Üçüncü']) {
+      assert.equal((await req(bookPath,'POST',{...suggestion,title,reader:crypto.randomUUID()},userAuth.accessToken)).status,200);
+    }
+    assert.equal((await req(bookPath,'POST',{...suggestion,reader:crypto.randomUUID()},userAuth.accessToken)).status,409);
+    assert.equal((await req(bookPath,'POST',{...suggestion,id:memberBook.id})).status,404);
+    assert.equal((await req(bookPath,'POST',{...suggestion,id:memberBook.id},userAuth.accessToken)).status,200);
     // Duplicate email rejected
     assert.equal(
       (await req('/auth/register', 'POST', {

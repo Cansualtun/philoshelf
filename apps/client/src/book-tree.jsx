@@ -1,5 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import './book-tree.css';
+import {PlatformIcon} from './platform-icon.jsx';
 
 const endpoint = '/api/books/2027';
 const key = 'philoshelf.2027';
@@ -78,11 +79,24 @@ export function StoryArt({books}) {
   </svg>;
 }
 
+function StoryIcon() {
+  return <span className="story-badge" aria-hidden="true"><PlatformIcon url="https://www.instagram.com/"/></span>;
+}
+
 function StoryShare({books}) {
   const art = useRef(null);
   const preview = useRef(null);
   const [status,setStatus] = useState('');
-  async function download() {
+  const [file,setFile] = useState(null);
+  const [ready,setReady] = useState(false);
+  const storyUrl = /Android/i.test(navigator.userAgent)
+    ? 'intent://story-camera#Intent;package=com.instagram.android;scheme=instagram;S.browser_fallback_url=https%3A%2F%2Fwww.instagram.com%2F;end'
+    : 'instagram://story-camera';
+  async function prepare() {
+    setStatus('');
+    setReady(false);
+    setFile(null);
+    preview.current.showModal();
     try {
       const img = new Image();
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(art.current.firstElementChild));
@@ -91,12 +105,19 @@ function StoryShare({books}) {
       canvas.width = 1080;
       canvas.height = 1920;
       canvas.getContext('2d').drawImage(img,0,0);
-      const link = document.createElement('a');
-      link.download = 'philoshelf-2027.png';
-      link.href = canvas.toDataURL('image/png');
-      link.click();
-      setStatus('Instagram’da görseli hikâyene ekle ve Bağlantı çıkartmasını kullan.');
+      const blob = await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+      if (!blob) throw Error();
+      setFile(new File([blob],'philoshelf-2027.png',{type:'image/png'}));
     } catch { setStatus('Görsel hazırlanamadı. Lütfen tekrar dene.'); }
+    finally { setReady(true); }
+  }
+  function download() {
+    const link = document.createElement('a');
+    link.download = file.name;
+    link.href = URL.createObjectURL(file);
+    link.click();
+    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
+    setStatus('Instagram’da görseli hikâyene ekle ve Bağlantı çıkartmasını kullan.');
   }
   async function copy() {
     const url = 'https://links.philoshelf.com/2027';
@@ -104,10 +125,10 @@ function StoryShare({books}) {
     catch { setStatus(url); }
   }
   return <>
-    <button className="story-open" aria-haspopup="dialog" onClick={()=>{setStatus('');preview.current.showModal();}}>
-      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-        <path d="M12 15V2m-5 5 5-5 5 5M5 10H3v11h18V10h-2"/>
-      </svg> Paylaş
+    <button className="story-open" aria-label="Paylaş" aria-haspopup="dialog" onClick={prepare}>
+      <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M12 15V2.5m-4.25 4.25L12 2.5l4.25 4.25M7 10H5.5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H17"/>
+      </svg>
     </button>
     <dialog ref={preview} className="story-share" aria-labelledby="story-heading"
       onClick={e=>{if(e.target===preview.current) preview.current.close();}}>
@@ -116,9 +137,12 @@ function StoryShare({books}) {
           <button aria-label="Kapat" onClick={()=>preview.current.close()}>×</button>
         </header>
         <div ref={art}><StoryArt books={books}/></div>
-        <button onClick={download}>Hikâyeyi indir</button>
+        <a className="story-camera" aria-label="Instagram’da paylaş" href={storyUrl} onClick={()=>setStatus('Hikâye kamerası açılmazsa görseli indirip Instagram’da kullanabilirsin.')}>
+          <StoryIcon/>
+        </a>
+        <button disabled={!file} onClick={download}>{ready ? 'Hikâyeyi indir' : 'Hazırlanıyor…'}</button>
         <button onClick={copy}>Bağlantıyı kopyala</button>
-        <p role="status">{status}</p>
+        <p role="status">{status || 'Görseli önce indir, ardından hikâyene ekle.'}</p>
       </section>
     </dialog>
   </>;
@@ -136,6 +160,7 @@ function Pine({books, choose}) {
 }
 
 export function BookTree() {
+  const [session,setSession] = useState(null);
   const [books,setBooks] = useState(null);
   const [selected,choose] = useState(null);
   const dialog = useRef(null);
@@ -144,18 +169,36 @@ export function BookTree() {
     dialog.current.showModal();
   }
   const [page,setPage] = useState(0);
-  const [mine,setMine] = useState(null);
+  const [editing,setEditing] = useState(null);
+  const mine = books?.filter(book=>book.mine) || [];
   const [message,setMessage] = useState('');
   const [saving,setSaving] = useState(false);
   async function load() {
     setMessage('');
     try {
-      const response = await fetch(endpoint);
+      const reader = localStorage.getItem(key);
+      const refreshKey = 'philoshelf.user.refresh';
+      const refreshToken = localStorage.getItem(refreshKey);
+      const headers = reader ? {'X-Book-Reader':reader} : {};
+      if (refreshToken) {
+        const refreshed = await fetch('/api/auth/refresh', {
+          method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({refreshToken}),
+        });
+        if (refreshed.ok) {
+          const next = await refreshed.json();
+          localStorage.setItem(refreshKey,next.refreshToken);
+          setSession({user:next.user,accessToken:next.accessToken});
+          headers.Authorization = 'Bearer '+next.accessToken;
+        } else if (refreshed.status === 401) {
+          setSession(null);
+        } else throw Error();
+      }
+      const response = await fetch(endpoint,{headers});
       if (!response.ok) throw Error();
       const list = await response.json();
       setBooks(list);
       choose(list[0]?.id);
-      setMine(list.find(b=>String(b.id)===localStorage.getItem(key+'.id')));
+
     } catch { setMessage('Öneriler yüklenemedi.'); }
   }
   useEffect(()=>{ document.title='2027 Kitap Ağacı · Philoshelf'; load(); },[]);
@@ -167,17 +210,18 @@ export function BookTree() {
     try {
       const reader = localStorage.getItem(key) || crypto.randomUUID();
       localStorage.setItem(key,reader);
-      const response = await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json'},
-        body:JSON.stringify({...Object.fromEntries(new FormData(form)),reader})});
+      const response = await fetch(endpoint,{method:'POST',headers:{'Content-Type':'application/json',...(session ? {Authorization:'Bearer '+session.accessToken} : {})},
+        body:JSON.stringify({...Object.fromEntries(new FormData(form)),reader,id:editing?.id})});
       const book = await response.json();
       if (!response.ok) return setMessage(book.error || 'Öneri kaydedilemedi.');
-      localStorage.setItem(key+'.id',book.id);
+      if (!session) localStorage.setItem(key+'.name',form.elements.guestName.value.trim());
+      book.mine = true;
       setBooks([book,...books.filter(b=>b.id!==book.id)]);
       setPage(0);
       choose(book.id);
-      setMine(book);
+      setEditing(null);
       form.reset();
-      setMessage('Önerin ağaçta!');
+      setMessage(editing ? 'Önerin güncellendi.' : 'Önerin ağaçta!');
     } catch { setMessage('Öneri kaydedilemedi. Lütfen tekrar dene.'); }
     finally { setSaving(false); }
   }
@@ -191,7 +235,7 @@ export function BookTree() {
     <section id="tree" className="winter">
       <Pine books={visible} choose={openBook}/>
       {!books?.length && <div aria-live="polite">{books ? 'İlk kitabı sen öner!' : message || 'Yükleniyor…'}</div>}
-      {books?.length>size && <nav aria-label="Ağaçlar">{[-1,1].map(step=><button key={step}
+      {books?.length>size && <nav aria-label="Ağaçlar"><span aria-live="polite">Ağaç {page+1} / {Math.ceil(books.length/size)}</span>{[-1,1].map(step=><button key={step}
         disabled={!books[(page+step)*size]} onClick={()=>{setPage(page+step);choose(books[(page+step)*size].id);}}>
         {step<0?'← Önceki':'Sonraki →'}</button>)}</nav>}
     </section>
@@ -207,19 +251,29 @@ export function BookTree() {
       </article>
     </dialog>
     {!books && message && <button onClick={load}>Tekrar dene</button>}
-    {books && <form onSubmit={save}>
-      <label>Kitap adı<input name="title" required pattern=".*\S.*" maxLength={120} readOnly={saving}/></label>
-      <label>Yazar<input name="author" required pattern=".*\S.*" maxLength={80} readOnly={saving}/></label>
+    {books && <section className="my-books">
+      <p>{mine.length===3 ? 'Üç öneri hakkını da kullandın.' : `${3-mine.length} kitap önerme hakkın kaldı.`}</p>
+      {mine.map(book=><button key={book.id} disabled={saving} onClick={()=>{setEditing(book);setMessage('');}}>
+        <span>{book.title}</span> Düzenle
+      </button>)}
+    </section>}
+    {books && (mine.length<3 || editing) && <form key={editing?.id ?? 'new'} onSubmit={save}>
+      {session ? <small>{session.user.name} olarak öneriyorsun. Adını ve e-postanı yalnızca yönetici görebilir.</small> :
+        <label>Adın veya rumuzun<input name="guestName" defaultValue={localStorage.getItem(key+'.name') || ''} required maxLength={80} readOnly={saving}/>
+          <small>Adını veya rumuzunu yalnızca yönetici görebilir.</small>
+        </label>}
+      <label>Kitap adı<input name="title" defaultValue={editing?.title} required pattern=".*\S.*" maxLength={120} readOnly={saving}/></label>
+      <label>Yazar<input name="author" defaultValue={editing?.author} required pattern=".*\S.*" maxLength={80} readOnly={saving}/></label>
       <label>Bu kitabı neden öneriyorsun?
-        <textarea name="reason" required maxLength={500} rows={4} readOnly={saving}
+        <textarea name="reason" defaultValue={editing?.reason} required maxLength={500} rows={4} readOnly={saving}
           placeholder="Sende nasıl bir iz bıraktı? Kimlerin seveceğini düşünüyorsun?"
           onInput={e=>e.target.setCustomValidity(e.target.value.trim() ? '' : 'Lütfen öneri nedenini yaz.')}/>
         <small>En fazla 500 karakter. Notun kitapla birlikte herkese açık olacak.</small>
       </label>
-      <button disabled={saving}>{saving?'Kaydediliyor…':mine?'Önerimi güncelle':'Ağaca kitap ekle'}</button>
-      <small>Bu tarayıcıdan tek kitap önerebilir ve önerini değiştirebilirsin.</small>
-      <div role="status">{message}</div>
+      <button disabled={saving}>{saving?'Kaydediliyor…':editing?'Önerimi güncelle':'Ağaca kitap ekle'}</button>
+      {editing && <button type="button" disabled={saving} onClick={()=>setEditing(null)}>Vazgeç</button>}
     </form>}
+    {books && <div role="status">{message}</div>}
     {!!books?.length && <section><h2>Okuma listesi · {books.length} öneri</h2>
       {books.map((b,i)=><a className="book-row" href="#tree" key={b.id} onClick={()=>{setPage(Math.floor(i/size));openBook(b.id);}}>
         <b>{b.title}</b> {b.author}</a>)}</section>}
