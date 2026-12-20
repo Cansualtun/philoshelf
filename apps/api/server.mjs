@@ -591,6 +591,15 @@ export const server = http.createServer(async (req, res) => {
     const admin = requireAdmin(req);
     if (!admin) return send(401, {error: 'Oturum gerekli'});
 
+    const adminBook = path.match(/^\/api\/admin\/books\/2027\/(\d+)$/);
+    if (adminBook && req.method === 'DELETE') {
+      const expected = await body(req);
+      const result = db.prepare(`
+        DELETE FROM books_2027 WHERE id=? AND title=? AND author=? AND reason=? AND created_at IS ?
+      `).run(Number(adminBook[1]), expected.title, expected.author, expected.reason, expected.created_at ?? null);
+      return result.changes ? send(200,{ok:true}) : send(409,{error:'Öneri değişti veya silindi. Listeyi yenile.'});
+    }
+
     if (path === '/api/admin/books/2027' && req.method === 'GET') {
       const books = db.prepare(`
         SELECT b.id,b.title,b.author,b.reason,b.created_at,b.guest_name,
