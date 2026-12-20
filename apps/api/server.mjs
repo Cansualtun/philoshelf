@@ -7,8 +7,14 @@ import bcrypt from 'bcrypt';
 const dir = process.env.DATA_DIR || new URL('../../.data/', import.meta.url).pathname;
 mkdirSync(dir, {recursive: true});
 const db = new DatabaseSync(`${dir}/philoshelf.sqlite`);
-
 db.exec(`
+CREATE TABLE IF NOT EXISTS books_2027(
+  id INTEGER PRIMARY KEY,
+  reader TEXT UNIQUE NOT NULL,
+  title TEXT NOT NULL,
+  author TEXT NOT NULL,
+  reason TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS links(
   id INTEGER PRIMARY KEY,
   title TEXT NOT NULL,
@@ -87,6 +93,11 @@ CREATE TABLE IF NOT EXISTS user_series_progress(
   FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 `);
+if (!db.prepare('PRAGMA table_info(books_2027)').all().some(column => column.name === 'reason')) {
+  db.exec("ALTER TABLE books_2027 ADD COLUMN reason TEXT NOT NULL DEFAULT ''");
+}
+
+
 
 const seedDayStmt = db.prepare(
   'INSERT OR IGNORE INTO series_days(day, title, description, url, duration_minutes, published) VALUES (?, ?, ?, ?, ?, ?)'
@@ -329,6 +340,30 @@ export const server = http.createServer(async (req, res) => {
 
   try {
     if (path === '/api/health' && req.method === 'GET') return send(200, {ok: true});
+
+    if (path === '/api/books/2027' && req.method === 'GET') {
+      return send(200, db.prepare('SELECT id, title, author, reason FROM books_2027 ORDER BY id DESC').all());
+    }
+    if (path === '/api/books/2027' && req.method === 'POST') {
+      const data = await body(req);
+      const clean = value => typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
+      const title = clean(data?.title);
+      const author = clean(data?.author);
+      const reason = typeof data?.reason === 'string' ? data.reason.trim() : '';
+      if (!reason || reason.length > 500) {
+        return send(400, {error: 'Kitabı neden önerdiğini en fazla 500 karakterle yaz.'});
+      }
+      const reader = clean(data?.reader);
+      if (!/^[a-f0-9-]{36}$/i.test(reader) || !title || title.length > 120 || !author || author.length > 80) {
+        return send(400, {error: 'Kitap adını ve yazarı kontrol et.'});
+      }
+      const book = db.prepare(`
+        INSERT INTO books_2027(reader,title,author,reason) VALUES(?,?,?,?)
+        ON CONFLICT(reader) DO UPDATE SET title=excluded.title, author=excluded.author, reason=excluded.reason
+        RETURNING id,title,author,reason
+      `).get(createHash('sha256').update(reader).digest('hex'), title, author, reason);
+      return send(200, book);
+    }
 
     if (path === '/api/public' && req.method === 'GET') {
       return send(200, {
