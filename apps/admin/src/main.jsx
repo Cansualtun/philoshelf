@@ -653,6 +653,15 @@ function App() {
                     <small>{b.user_id ? `Üye #${b.user_id} · ${b.name} · ${b.email}` :
                       b.guest_name ? `Misafir · ${b.guest_name}` : 'Kimlik bilgisi yok'}
                       {b.created_at && ' · '+formatDate(b.created_at)}</small>
+                    <div><button type="button" disabled={busy} onClick={()=>{
+                      if (!window.confirm(`“${b.title}” önerisini kalıcı olarak silmek istiyor musun?`)) return;
+                      action(async ()=>{
+                        const {title,author,reason,created_at} = b;
+                        await api(`/books/2027/${b.id}`, 'DELETE', {title,author,reason,created_at});
+                        setBooks(list=>list.filter(item=>item.id!==b.id));
+                        setMessage('Kitap önerisi silindi.');
+                      });
+                    }}>Öneriyi sil</button></div>
                   </article>);
                 })()}
               </section>
