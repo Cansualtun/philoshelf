@@ -44,8 +44,6 @@ html:has(.story-share[open]) {overflow:hidden;scrollbar-gutter:stable}
 .story-share h2 {font:21px Georgia,serif;margin:0}
 .story-share header button {border:0;background:none;color:inherit;font-size:26px;width:44px;height:44px;margin-right:-10px}
 .story-image {display:block;width:min(100%,26dvh,286px);height:auto;margin:10px auto 18px;border-radius:12px;box-shadow:0 3px 16px #25392d18}
-.story-share section>button:not(.story-camera),.story-download {display:block;text-decoration:none;background:#284638;color:white;border:1px solid #284638;border-radius:24px;padding:12px 4px;font-size:14px;width:100%}
-.story-share section>.story-download+button:not(.story-camera) {background:transparent;color:#284638;margin-top:8px}
 .story-share p {font-size:13px;margin:10px 0 0}
 .story-share p:empty {display:none}
 .my-books {margin:18px 0;font-size:14px}
@@ -55,18 +53,19 @@ html:has(.story-share[open]) {overflow:hidden;scrollbar-gutter:stable}
 .my-book-row button,.remove-book {background:none;border:0;color:#284638;min-height:44px;min-width:44px}
 .my-book-row button:last-child,.remove-book {color:#93352e}
 .remove-book {display:block;margin:6px auto 0;font-size:14px}
-.story-badge .platform-icon.instagram,.story-badge .platform-icon.instagram svg {width:21px;height:21px;flex:0 0 21px;background:none;padding:0;border:0;box-shadow:none}
 .winter nav span {display:block;font-size:13px;color:#ffdc94}
 @media(max-width:380px) {
   .book-year {padding-inline:14px}
   .year-bar>a {font-size:12px}
 }
-.story-camera {border:none;background:transparent;display:grid;place-items:center;width:56px;height:56px;margin:0 auto 4px;text-decoration:none;border-radius:50%}
-.story-camera .story-badge {transform:scale(1.45)}
-.story-badge {display:inline-grid;place-items:center;position:relative;width:30px;height:30px;border-radius:50%;background:linear-gradient(35deg,#ffb52c,#ed1766,#8346df)}
-.story-badge::before {content:'';position:absolute;inset:2px;background:#fffdf7;border-radius:50%}
-.story-badge .platform-icon.instagram {position:relative;display:grid;place-items:center}
-.story-badge::after {content:'+';position:absolute;right:-3px;bottom:-2px;background:#2377de;color:white;border:1px solid white;border-radius:50%;font:bold 13px/13px Arial;width:13px;text-align:center}
 
 .book-gift .gift-edit {margin-top:22px;border:0;border-radius:24px;background:#284638;color:#fffdf7;padding:12px 22px;font-size:15px}
 .book-year form {scroll-margin-top:18px}
+.story-image.square {width:min(100%,42dvh)}
+.tree-formats,.tree-actions {display:flex;gap:6px;margin:10px 0}
+.tree-formats {background:#eeeade;border-radius:24px;padding:4px}
+.tree-formats button,.tree-actions button,.tree-actions a,.tree-copy {flex:1;border:0;background:none;color:#284638;text-decoration:none;padding:12px 4px;font-size:14px;border-radius:24px}
+.tree-formats button[aria-pressed=true] {background:white;box-shadow:0 1px 6px #28463820}
+.tree-actions button {background:#284638;color:white}
+.tree-actions a {border:1px solid #284638}
+.tree-copy {text-decoration:underline;text-underline-offset:4px}

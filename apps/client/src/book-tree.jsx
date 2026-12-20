@@ -1,6 +1,6 @@
 import React, {useEffect, useRef, useState} from 'react';
 import './book-tree.css';
-import {PlatformIcon} from './platform-icon.jsx';
+
 
 const endpoint = '/api/books/2027';
 const key = 'philoshelf.2027';
@@ -51,53 +51,44 @@ function Branches({suffix=''}) {
   </>;
 }
 
-export function StoryArt({books}) {
-  return <svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1920" viewBox="0 0 1080 1920" textAnchor="middle" fill="#fff5dc" fontFamily="Georgia">
-    <defs>
-      <radialGradient id="night"><stop stopColor="#28594b"/><stop offset="1" stopColor="#102f2b"/></radialGradient>
-      <path id="spark" d="M0-22Q2-2 15 0Q2 2 0 22Q-2 2-15 0Q-2-2 0-22Z"/>
-    </defs>
-    <rect width="1080" height="1920" fill="#f6efdf"/>
-    <g fill="#75332f">
-      <text x="540" y="226" fontSize="43" fontStyle="italic">Philoshelf</text>
-      <path d="M210 211H388M692 211H870" stroke="#b09063" strokeWidth="2"/>
-      <text x="540" y="369" fontSize="110" letterSpacing="-4">2027’de ne</text>
-      <text x="540" y="489" fontSize="132" letterSpacing="-5" fontStyle="italic">okuyalım?</text>
-    </g>
-    <path d="M155 1344V940a385 385 0 0 1 770 0v404Z" fill="none" stroke="#b3925a" strokeWidth="3"/>
-    <path d="M171 1328V940a369 369 0 0 1 738 0v388Z" fill="url(#night)"/>
-    {[[305,815,1],[746,787,.7],[820,980,1],[244,1040,.7],[411,675,.55],[667,695,.45],[350,943,.4],[707,911,.5]].map(([x,y,k],i)=>
-      <use key={i} href="#spark" transform={`translate(${x} ${y}) scale(${k})`} fill="#efd097"/>)}
-    <g transform="translate(225 611) scale(2.1)">
+export function StoryArt({books, square=false}) {
+  const height = square ? 1080 : 1920;
+  return <svg xmlns="http://www.w3.org/2000/svg" width="1080" height={height} viewBox={`0 0 1080 ${height}`}
+    textAnchor="middle" fill="#fff5dc" fontFamily="Georgia">
+    <defs><radialGradient id="night"><stop stopColor="#295444"/><stop offset="1" stopColor="#102f29"/></radialGradient></defs>
+    <rect width="1080" height={height} fill="url(#night)"/>
+    <text x="540" y={square ? 70 : 245} fontSize="40" fontStyle="italic" fill="#f1ce8b">Philoshelf</text>
+    <text x="540" y={square ? 151 : 375} fontSize={square ? 62 : 82}>2027 Kitap Ağacı</text>
+    <g transform={square ? 'translate(195 185) scale(2.3)' : 'translate(75 440) scale(3.1)'}>
       <Branches suffix="-story"/>
-      {books.map(({id},i)=><g key={id} transform={`translate(${spots[i][0]-16} ${spots[i][1]-17.6})`}>
-        <Ornament id={id} width={32} height={35.2}/>
+      {books.map(({id},i)=><g key={id} transform={`translate(${spots[i][0]-19.5} ${spots[i][1]-21.45})`}>
+        <Ornament id={id} width={39} height={42.9}/>
       </g>)}
     </g>
-    <text x="540" y="1459" fontSize="78" fontStyle="italic" fill="#75332f">Sen de kitap öner</text>
-    <text x="540" y="1536" fontSize="38" fill="#284638">Sevdiğin bir kitapla ağacımızı süsle.</text>
+    <text x="540" y={square ? 1012 : 1570} fontSize={square ? 47 : 63} fontStyle="italic" fill="#ffda92">Sen de kitap öner!</text>
   </svg>;
-}
-
-function StoryIcon() {
-  return <span className="story-badge" aria-hidden="true"><PlatformIcon url="https://www.instagram.com/"/></span>;
 }
 
 function StoryShare({books}) {
   const art = useRef(null);
   const preview = useRef(null);
   const [status,setStatus] = useState('');
-  const [file,setFile] = useState(null);
+  const [open,setOpen] = useState(false);
+  const [square,setSquare] = useState(false);
+  const [blob,setBlob] = useState(null);
+  const filename = `philoshelf-2027-${square ? 'kare' : 'hikaye'}.png`;
   const [ready,setReady] = useState(false);
   const [imageUrl,setImageUrl] = useState('');
   const [manualCopy,setManualCopy] = useState(false);
   const url = 'https://links.philoshelf.com/2027';
   const treeId = books.map(book=>book.id).join(',');
   useEffect(()=>{
+    if (!open) return;
     let active = true;
     let objectUrl;
     setReady(false);
-    setFile(null);
+    setBlob(null);
+    setStatus('');
     setImageUrl('');
     async function prepare() {
       try {
@@ -106,14 +97,14 @@ function StoryShare({books}) {
         await img.decode();
         const canvas = document.createElement('canvas');
         canvas.width = 1080;
-        canvas.height = 1920;
+        canvas.height = square ? 1080 : 1920;
         canvas.getContext('2d').drawImage(img,0,0);
         const blob = await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
         if (!blob) throw Error();
         if (!active) return;
         objectUrl = URL.createObjectURL(blob);
         setImageUrl(objectUrl);
-        setFile(new File([blob],'philoshelf-2027.png',{type:'image/png'}));
+        setBlob(blob);
       } catch {
         if (active) setStatus('Görsel hazırlanamadı. Bağlantıyı paylaşabilirsin.');
       } finally {
@@ -125,42 +116,57 @@ function StoryShare({books}) {
       active = false;
       if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  },[treeId]);
-  const canShare = file && navigator.share && navigator.canShare?.({files:[file]});
+  },[treeId,square,open]);
+  const download = useRef(null);
   async function share() {
-    setManualCopy(false);
-    if (file) setStatus('');
-    if (!preview.current.open) preview.current.showModal();
-    if (!canShare) return;
+    if (!blob) return;
     try {
-      await navigator.share({files:[file]});
+      const file = new File([blob],filename,{type:'image/png'});
+      if (navigator.share && navigator.canShare?.({files:[file]})) {
+        await navigator.share({files:[file]});
+        return;
+      }
     } catch (error) {
-      if (error.name !== 'AbortError') setStatus('Görseli indirip hikâyene ekleyebilirsin.');
+      if (error.name === 'AbortError') return;
     }
+    download.current?.click();
+    setStatus('Görseli kaydetmek için önizlemeye basılı da tutabilirsin.');
   }
   async function copy() {
     try { await navigator.clipboard.writeText(url); setManualCopy(false); setStatus('Bağlantı kopyalandı.'); }
     catch { setManualCopy(true); setStatus('Bağlantıyı seçip kopyalayabilirsin.'); }
   }
   return <>
-    <button className="story-open" aria-label="Paylaş" aria-haspopup="dialog" onClick={share}>
+    <button className="story-open" aria-label="Paylaş" aria-haspopup="dialog" onClick={()=>{
+      setReady(false);
+      setManualCopy(false);
+      setOpen(true);
+      preview.current.showModal();
+    }}>
       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M12 15V2.5m-4.25 4.25L12 2.5l4.25 4.25M7 10H5.5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H17"/>
       </svg>
     </button>
-    <dialog ref={preview} className="story-share" aria-labelledby="story-heading"
+    <dialog onClose={()=>{setOpen(false);setImageUrl('');setBlob(null);}} ref={preview} className="story-share" aria-labelledby="story-heading"
       onClick={e=>{if(e.target===preview.current) preview.current.close();}}>
       <section>
-        <header><h2 id="story-heading">Instagram hikâyesi</h2>
+        <header><h2 id="story-heading">Yılbaşı ağacını paylaş</h2>
           <button aria-label="Kapat" onClick={()=>preview.current.close()}>×</button>
         </header>
-        <div ref={art} hidden><StoryArt books={books}/></div>
-        {imageUrl && <img className="story-image" src={imageUrl} alt="2027 Kitap Ağacı hikâye görseli"/>}
-        {canShare && <button type="button" className="story-camera" aria-label="Hikâye görselini paylaş" onClick={share}><StoryIcon/></button>}
-        {imageUrl && <a className="story-download" href={imageUrl} download="philoshelf-2027.png">Hikâye görselini indir</a>}
-        <button onClick={copy}>Bağlantıyı kopyala</button>
+        <div className="tree-formats" role="group" aria-label="Görsel biçimi">
+          <button aria-pressed={!square} onClick={()=>setSquare(false)}>Hikâye (9:16)</button>
+          <button aria-pressed={square} onClick={()=>setSquare(true)}>Kare (1:1)</button>
+        </div>
+        {open && <div ref={art} hidden><StoryArt books={books} square={square}/></div>}
+        {imageUrl && <img className={'story-image'+(square?' square':'')} src={imageUrl} alt="Görüntülediğin kitap ağacının önizlemesi"/>}
+        {!ready && <p role="status">Görsel hazırlanıyor…</p>}
+        <div className="tree-actions">
+          <button type="button" disabled={!blob} onClick={share}>Paylaş ↗</button>
+          {imageUrl && <a ref={download} href={imageUrl} download={filename}>PNG indir ↓</a>}
+        </div>
+        <button className="tree-copy" onClick={copy}>Bağlantıyı kopyala</button>
         {manualCopy && <input aria-label="Kitap ağacı bağlantısı" readOnly value={url} onFocus={e=>e.target.select()}/>}
-        <p role="status">{status || (!ready ? 'Görsel hazırlanıyor…' : 'Görseli kaydetmek için üzerine basılı tutabilirsin.')}</p>
+        <p role="status">{status}</p>
       </section>
     </dialog>
   </>;
