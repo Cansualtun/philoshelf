@@ -89,43 +89,61 @@ function StoryShare({books}) {
   const [status,setStatus] = useState('');
   const [file,setFile] = useState(null);
   const [ready,setReady] = useState(false);
-  const storyUrl = /Android/i.test(navigator.userAgent)
-    ? 'intent://story-camera#Intent;package=com.instagram.android;scheme=instagram;S.browser_fallback_url=https%3A%2F%2Fwww.instagram.com%2F;end'
-    : 'instagram://story-camera';
-  async function prepare() {
-    setStatus('');
+  const [imageUrl,setImageUrl] = useState('');
+  const [manualCopy,setManualCopy] = useState(false);
+  const url = 'https://links.philoshelf.com/2027';
+  const treeId = books.map(book=>book.id).join(',');
+  useEffect(()=>{
+    let active = true;
+    let objectUrl;
     setReady(false);
     setFile(null);
-    preview.current.showModal();
+    setImageUrl('');
+    async function prepare() {
+      try {
+        const img = new Image();
+        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(art.current.firstElementChild));
+        await img.decode();
+        const canvas = document.createElement('canvas');
+        canvas.width = 1080;
+        canvas.height = 1920;
+        canvas.getContext('2d').drawImage(img,0,0);
+        const blob = await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
+        if (!blob) throw Error();
+        if (!active) return;
+        objectUrl = URL.createObjectURL(blob);
+        setImageUrl(objectUrl);
+        setFile(new File([blob],'philoshelf-2027.png',{type:'image/png'}));
+      } catch {
+        if (active) setStatus('Görsel hazırlanamadı. Bağlantıyı paylaşabilirsin.');
+      } finally {
+        if (active) setReady(true);
+      }
+    }
+    prepare();
+    return ()=>{
+      active = false;
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
+    };
+  },[treeId]);
+  const canShare = file && navigator.share && navigator.canShare?.({files:[file]});
+  async function share() {
+    setManualCopy(false);
+    if (file) setStatus('');
+    if (!preview.current.open) preview.current.showModal();
+    if (!canShare) return;
     try {
-      const img = new Image();
-      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(new XMLSerializer().serializeToString(art.current.firstElementChild));
-      await img.decode();
-      const canvas = document.createElement('canvas');
-      canvas.width = 1080;
-      canvas.height = 1920;
-      canvas.getContext('2d').drawImage(img,0,0);
-      const blob = await new Promise(resolve=>canvas.toBlob(resolve,'image/png'));
-      if (!blob) throw Error();
-      setFile(new File([blob],'philoshelf-2027.png',{type:'image/png'}));
-    } catch { setStatus('Görsel hazırlanamadı. Lütfen tekrar dene.'); }
-    finally { setReady(true); }
-  }
-  function download() {
-    const link = document.createElement('a');
-    link.download = file.name;
-    link.href = URL.createObjectURL(file);
-    link.click();
-    setTimeout(()=>URL.revokeObjectURL(link.href),30000);
-    setStatus('Instagram’da görseli hikâyene ekle ve Bağlantı çıkartmasını kullan.');
+      await navigator.share({files:[file]});
+    } catch (error) {
+      if (error.name !== 'AbortError') setStatus('Görseli indirip hikâyene ekleyebilirsin.');
+    }
   }
   async function copy() {
-    const url = 'https://links.philoshelf.com/2027';
-    try { await navigator.clipboard.writeText(url); setStatus('Bağlantı kopyalandı.'); }
-    catch { setStatus(url); }
+    try { await navigator.clipboard.writeText(url); setManualCopy(false); setStatus('Bağlantı kopyalandı.'); }
+    catch { setManualCopy(true); setStatus('Bağlantıyı seçip kopyalayabilirsin.'); }
   }
   return <>
-    <button className="story-open" aria-label="Paylaş" aria-haspopup="dialog" onClick={prepare}>
+    <button className="story-open" aria-label="Paylaş" aria-haspopup="dialog" onClick={share}>
       <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
         <path d="M12 15V2.5m-4.25 4.25L12 2.5l4.25 4.25M7 10H5.5a2 2 0 0 0-2 2v7a2 2 0 0 0 2 2h13a2 2 0 0 0 2-2v-7a2 2 0 0 0-2-2H17"/>
       </svg>
@@ -136,13 +154,13 @@ function StoryShare({books}) {
         <header><h2 id="story-heading">Instagram hikâyesi</h2>
           <button aria-label="Kapat" onClick={()=>preview.current.close()}>×</button>
         </header>
-        <div ref={art}><StoryArt books={books}/></div>
-        <a className="story-camera" aria-label="Instagram’da paylaş" href={storyUrl} onClick={()=>setStatus('Hikâye kamerası açılmazsa görseli indirip Instagram’da kullanabilirsin.')}>
-          <StoryIcon/>
-        </a>
-        <button disabled={!file} onClick={download}>{ready ? 'Hikâyeyi indir' : 'Hazırlanıyor…'}</button>
+        <div ref={art} hidden><StoryArt books={books}/></div>
+        {imageUrl && <img className="story-image" src={imageUrl} alt="2027 Kitap Ağacı hikâye görseli"/>}
+        {canShare && <button type="button" className="story-camera" aria-label="Hikâye görselini paylaş" onClick={share}><StoryIcon/></button>}
+        {imageUrl && <a className="story-download" href={imageUrl} download="philoshelf-2027.png">Hikâye görselini indir</a>}
         <button onClick={copy}>Bağlantıyı kopyala</button>
-        <p role="status">{status || 'Görseli önce indir, ardından hikâyene ekle.'}</p>
+        {manualCopy && <input aria-label="Kitap ağacı bağlantısı" readOnly value={url} onFocus={e=>e.target.select()}/>}
+        <p role="status">{status || (!ready ? 'Görsel hazırlanıyor…' : 'Görseli kaydetmek için üzerine basılı tutabilirsin.')}</p>
       </section>
     </dialog>
   </>;
@@ -166,10 +184,22 @@ export function BookTree() {
   const dialog = useRef(null);
   function openBook(id) {
     choose(id);
+    setMessage('');
     dialog.current.showModal();
   }
   const [page,setPage] = useState(0);
   const [editing,setEditing] = useState(null);
+  const editor = useRef(null);
+  function editBook(book) {
+    if (!book?.mine || saving) return;
+    dialog.current.close();
+    setEditing(book);
+    setMessage('');
+    requestAnimationFrame(()=>{
+      editor.current?.elements.namedItem('title')?.focus({preventScroll:true});
+      editor.current?.scrollIntoView({block:'start'});
+    });
+  }
   const mine = books?.filter(book=>book.mine) || [];
   const [message,setMessage] = useState('');
   const [saving,setSaving] = useState(false);
@@ -214,7 +244,10 @@ export function BookTree() {
         body:JSON.stringify({...Object.fromEntries(new FormData(form)),reader,id:editing?.id})});
       const book = await response.json();
       if (!response.ok) return setMessage(book.error || 'Öneri kaydedilemedi.');
-      if (!session) localStorage.setItem(key+'.name',form.elements.guestName.value.trim());
+      if (!session) {
+        book.guestName = form.elements.guestName.value.trim();
+        localStorage.setItem(key+'.name',book.guestName);
+      }
       book.mine = true;
       setBooks([book,...books.filter(b=>b.id!==book.id)]);
       setPage(0);
@@ -225,11 +258,33 @@ export function BookTree() {
     } catch { setMessage('Öneri kaydedilemedi. Lütfen tekrar dene.'); }
     finally { setSaving(false); }
   }
+  async function removeBook(book) {
+    if (!book?.mine || saving || !window.confirm(`“${book.title}” önerini silmek istiyor musun? Bu işlem geri alınamaz.`)) return;
+    setSaving(true);
+    setMessage('');
+    try {
+      const response = await fetch(endpoint,{
+        method:'DELETE',
+        headers:{'Content-Type':'application/json',...(session ? {Authorization:'Bearer '+session.accessToken} : {})},
+        body:JSON.stringify({id:book.id,reader:localStorage.getItem(key)}),
+      });
+      const result = await response.json();
+      if (!response.ok) return setMessage(result.error || 'Öneri silinemedi.');
+      const next = books.filter(item=>item.id!==book.id);
+      setBooks(next);
+      setPage(p=>Math.min(p,Math.max(0,Math.ceil(next.length/spots.length)-1)));
+      if (editing?.id===book.id) setEditing(null);
+      if (selected===book.id) choose(null);
+      dialog.current.close();
+      setMessage('Önerin silindi. Bir öneri hakkın geri geldi.');
+    } catch { setMessage('Öneri silinemedi. Lütfen tekrar dene.'); }
+    finally { setSaving(false); }
+  }
   const size = spots.length;
   const visible = books?.slice(page*size,(page+1)*size) || [];
   const current = visible.find(b=>b.id===selected);
   return <main className="book-year">
-    <header className="year-bar"><a href="/">← Philoshelf</a><StoryShare books={visible}/></header>
+    <header className="year-bar"><a href="/">← Philoshelf</a><a href="#onerilerim">Önerilerim</a><StoryShare books={visible}/></header>
     <h1>2027’de Okunabilecek Kitaplar</h1>
     <p>Yeni yıl ağacına bir kitap as. Başkalarının önerilerini keşfetmek için süslere dokun.</p>
     <section id="tree" className="winter">
@@ -248,18 +303,29 @@ export function BookTree() {
         <h2 id="gift-title">{current?.title}</h2>
         <div>{current?.author}</div>
         {current?.reason && <blockquote><b>Okurun notu</b>{current.reason}</blockquote>}
+        {current?.mine && <button type="button" className="gift-edit" disabled={saving}
+          onClick={()=>editBook(current)}>Önerimi düzenle</button>}
+        {current?.mine && <button className="remove-book" disabled={saving} onClick={()=>removeBook(current)}>Önerimi sil</button>}
+        {message && current?.mine && <p role="status">{message}</p>}
       </article>
     </dialog>
     {!books && message && <button onClick={load}>Tekrar dene</button>}
-    {books && <section className="my-books">
-      <p>{mine.length===3 ? 'Üç öneri hakkını da kullandın.' : `${3-mine.length} kitap önerme hakkın kaldı.`}</p>
-      {mine.map(book=><button key={book.id} disabled={saving} onClick={()=>{setEditing(book);setMessage('');}}>
-        <span>{book.title}</span> Düzenle
-      </button>)}
-    </section>}
-    {books && (mine.length<3 || editing) && <form key={editing?.id ?? 'new'} onSubmit={save}>
+    <section id="onerilerim" className="my-books">
+      <h2>Önerilerim</h2>
+      {books && <>
+        <p>{mine.length===3 ? 'Üç öneri hakkını da kullandın.' : `${3-mine.length} kitap önerme hakkın kaldı.`}</p>
+        {!mine.length && <small>Henüz burada bir önerin görünmüyor. Kitap eklediğinde buradan düzenleyebilir veya silebilirsin.</small>}
+        {mine.map(book=><div className="my-book-row" key={book.id}>
+          <span>{book.title}</span>
+          <button disabled={saving} onClick={()=>editBook(book)} aria-label={book.title+' önerisini düzenle'}>Düzenle</button>
+          <button disabled={saving} onClick={()=>removeBook(book)} aria-label={book.title+' önerisini sil'}>Sil</button>
+        </div>)}
+      </>}
+    </section>
+    {books && <div role="status">{message}</div>}
+    {books && (mine.length<3 || editing) && <form ref={editor} key={editing?.id ?? 'new'} onSubmit={save}>
       {session ? <small>{session.user.name} olarak öneriyorsun. Adını ve e-postanı yalnızca yönetici görebilir.</small> :
-        <label>Adın veya rumuzun<input name="guestName" defaultValue={localStorage.getItem(key+'.name') || ''} required maxLength={80} readOnly={saving}/>
+        <label>Adın veya rumuzun<input name="guestName" defaultValue={editing?.guestName ?? localStorage.getItem(key+'.name') ?? ''} required maxLength={80} readOnly={saving}/>
           <small>Adını veya rumuzunu yalnızca yönetici görebilir.</small>
         </label>}
       <label>Kitap adı<input name="title" defaultValue={editing?.title} required pattern=".*\S.*" maxLength={120} readOnly={saving}/></label>
@@ -273,7 +339,6 @@ export function BookTree() {
       <button disabled={saving}>{saving?'Kaydediliyor…':editing?'Önerimi güncelle':'Ağaca kitap ekle'}</button>
       {editing && <button type="button" disabled={saving} onClick={()=>setEditing(null)}>Vazgeç</button>}
     </form>}
-    {books && <div role="status">{message}</div>}
     {!!books?.length && <section><h2>Okuma listesi · {books.length} öneri</h2>
       {books.map((b,i)=><a className="book-row" href="#tree" key={b.id} onClick={()=>{setPage(Math.floor(i/size));openBook(b.id);}}>
         <b>{b.title}</b> {b.author}</a>)}</section>}
