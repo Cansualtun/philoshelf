@@ -4,8 +4,8 @@
 .year-bar>a {display:block;text-align:left;text-decoration:none;font-size:14px}
 .book-year h1 {font-size:clamp(32px,8vw,44px);letter-spacing:-1px;margin-top:24px}
 .book-year p,.book-year small {line-height:1.55;color:#576954}
-.winter {background:radial-gradient(ellipse at center,#295444,#102f29);color:#fff7df;border-radius:26px;padding:14px 16px 22px;scroll-margin:16px}
-.pine {position:relative;max-width:300px;margin:0 auto 10px}
+.winter {background:radial-gradient(ellipse at center,#295444,#102f29);color:#fff7df;border-radius:26px;padding:14px 4px 12px;scroll-margin:16px}
+.pine {position:relative;max-width:390px;margin:0 auto 10px}
 .pine svg {display:block;width:100%}
 .pine button {position:absolute;transform:translate(-50%,-50%);width:13%;padding:0;border:0;background:none;filter:drop-shadow(0 3px 3px #09241d80)}
 .pine button:is(:hover,:focus-visible) {transform:translate(-50%,-50%) scale(1.14);z-index:1;outline-color:#ffe19a}
@@ -33,16 +33,33 @@
 .book-year textarea {resize:vertical;line-height:1.5;margin-bottom:5px}
 .book-gift blockquote {margin:24px 0 0;padding-top:18px;border-top:1px solid #e4d6bc;text-align:left;white-space:pre-wrap;font:17px/1.55 Georgia,serif}
 .book-gift blockquote b {display:block;font:600 13px system-ui;color:#785331;margin-bottom:8px}
-.year-bar,.story-share header,.story-open {display:flex;align-items:center;justify-content:space-between}
-.story-open {gap:6px;background:transparent;border:0;color:inherit;font-size:14px;padding:12px;margin:-12px -12px -12px 0}
+.year-bar,.story-share header {display:flex;align-items:center;justify-content:space-between}
+.story-open {display:grid;place-items:center;width:44px;height:44px;margin:-7px 0;padding:0;border-radius:50%;border:1px solid #28463830;background:#fffdf780;color:#284638}
+.story-open:is(:hover,:focus-visible) {background:#e3e9de;border-color:#28463865}
+.story-open:active {background:#d4dfce}
 .story-share {padding:0;border:none;border-radius:24px;width:min(390px,94vw);max-height:94dvh;color:#284638;background:#fffdf7;overscroll-behavior:contain}
 .story-share::backdrop {background:#0a221fcc;backdrop-filter:blur(5px)}
 html:has(.story-share[open]) {overflow:hidden;scrollbar-gutter:stable}
 .story-share section {padding:12px 20px 18px}
 .story-share h2 {font:21px Georgia,serif;margin:0}
 .story-share header button {border:0;background:none;color:inherit;font-size:26px;width:44px;height:44px;margin-right:-10px}
-.story-share svg {display:block;width:min(100%,32dvh,286px);height:auto;margin:10px auto 18px;border-radius:12px;box-shadow:0 3px 16px #25392d18}
+.story-share section>div>svg {display:block;width:min(100%,26dvh,286px);height:auto;margin:10px auto 18px;border-radius:12px;box-shadow:0 3px 16px #25392d18}
 .story-share section>button {background:#284638;color:white;border:1px solid #284638;border-radius:24px;padding:12px 4px;font-size:14px;width:100%}
-.story-share section>button+button {background:transparent;color:#284638;margin-top:8px}
+.story-share section>button+button,.story-share .story-camera+button {background:transparent;color:#284638;margin-top:8px}
 .story-share p {font-size:13px;margin:10px 0 0}
 .story-share p:empty {display:none}
+.my-books {margin:18px 0;font-size:14px}
+.my-books button {display:flex;justify-content:space-between;gap:16px;width:100%;padding:12px 0;text-align:left;background:none;border:0;border-bottom:1px solid #ccd1c3;color:#75332f}
+.my-books span {color:#284638;font-weight:600;overflow-wrap:anywhere;min-width:0}
+.story-badge .platform-icon.instagram,.story-badge .platform-icon.instagram svg {width:21px;height:21px;flex:0 0 21px;background:none;padding:0;border:0;box-shadow:none}
+.winter nav span {display:block;font-size:13px;color:#ffdc94}
+@media(max-width:380px) {
+  .book-year {padding-inline:14px}
+  .year-bar>a {font-size:12px}
+}
+.story-camera {display:grid;place-items:center;width:56px;height:56px;margin:0 auto 4px;text-decoration:none;border-radius:50%}
+.story-camera .story-badge {transform:scale(1.45)}
+.story-badge {display:inline-grid;place-items:center;position:relative;width:30px;height:30px;border-radius:50%;background:linear-gradient(35deg,#ffb52c,#ed1766,#8346df)}
+.story-badge::before {content:'';position:absolute;inset:2px;background:#fffdf7;border-radius:50%}
+.story-badge .platform-icon.instagram {position:relative;display:grid;place-items:center}
+.story-badge::after {content:'+';position:absolute;right:-3px;bottom:-2px;background:#2377de;color:white;border:1px solid white;border-radius:50%;font:bold 13px/13px Arial;width:13px;text-align:center}

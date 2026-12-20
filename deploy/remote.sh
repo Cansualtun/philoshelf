@@ -14,6 +14,14 @@ test -f "$RELEASE_DIR/deploy/start.sh"
 test -f /etc/philoshelf/philoshelf.env
 test -x "$PM2"
 
+(
+  set -a
+  source /etc/philoshelf/philoshelf.env
+  set +a
+  export DATA_DIR="${DATA_DIR:-/var/lib/philoshelf/data}"
+  umask 077
+  /root/.nvm/versions/node/v24.11.1/bin/node "$RELEASE_DIR/deploy/backup.mjs" "$APP_ROOT" "$RELEASE"
+)
 chmod +x "$RELEASE_DIR/deploy/start.sh"
 ln -sfn "$RELEASE_DIR" "$APP_ROOT/current"
 mkdir -p /var/lib/philoshelf/data /var/log/philoshelf
