@@ -3,6 +3,7 @@ import {createRoot} from 'react-dom/client';
 import {PlatformIcon} from './platform-icon.jsx';
 import {SeriesPage} from './series-page.jsx';
 import './style.css';
+import {BookTree} from './book-tree.jsx';
 
 function destination(url) {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
@@ -76,6 +77,7 @@ function LinksPage({onNavigateSeries}) {
         </div>
         <span className="series-banner-cta" aria-hidden="true">Başla →</span>
       </a>
+      <a className="tree-link" href="/2027"><span aria-hidden="true">✦</span> 2027’de Okunabilecek Kitaplar <span>→</span></a>
       <section className="destinations" aria-label="Philoshelf bağlantıları" aria-busy={loading}>
         <div className="section-label"><span>KEŞFET, OKU, BİRLİKTE DÜŞÜN.</span><span aria-hidden="true">↘</span></div>
         {categories.length > 2 && <nav className="filters" aria-label="Kategoriler">{categories.map(item => <button key={item} aria-pressed={category === item} onClick={() => { setCategory(item); setPage(0); }}>{item}</button>)}</nav>}
@@ -107,6 +109,7 @@ function App() {
       window.scrollTo({top: 0});
     }
   }
+  if (pathname === '/2027' || pathname === '/2027/') return <BookTree/>;
   if (isSeriesPath(pathname)) {
     return <SeriesPage onNavigateHome={() => navigate('/')}/>;
   }

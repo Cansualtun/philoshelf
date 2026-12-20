@@ -1,0 +1,48 @@
+.tree-link {display:flex;align-items:center;gap:10px;margin-top:10px;padding:14px 18px;background:#f0e4ce;color:#663c26;border-radius:16px;text-decoration:none;font:bold 16px Georgia,serif}
+.tree-link span:last-child {margin-left:auto}
+.book-year {max-width:520px;margin:auto;padding:24px;text-align:center;overflow-wrap:anywhere}
+.year-bar>a {display:block;text-align:left;text-decoration:none;font-size:14px}
+.book-year h1 {font-size:clamp(32px,8vw,44px);letter-spacing:-1px;margin-top:24px}
+.book-year p,.book-year small {line-height:1.55;color:#576954}
+.winter {background:radial-gradient(ellipse at center,#295444,#102f29);color:#fff7df;border-radius:26px;padding:14px 16px 22px;scroll-margin:16px}
+.pine {position:relative;max-width:300px;margin:0 auto 10px}
+.pine svg {display:block;width:100%}
+.pine button {position:absolute;transform:translate(-50%,-50%);width:13%;padding:0;border:0;background:none;filter:drop-shadow(0 3px 3px #09241d80)}
+.pine button:is(:hover,:focus-visible) {transform:translate(-50%,-50%) scale(1.14);z-index:1;outline-color:#ffe19a}
+@media (prefers-reduced-motion:no-preference) {
+  .pine-light {animation:pine-glow 5s ease-in-out infinite}
+  .pine button {transition:transform .2s}
+}
+@keyframes pine-glow {0%,45%,100% {opacity:.45} 62%,72% {opacity:1;filter:brightness(1.5)}}
+.winter nav button {background:none;color:inherit;border:none;padding:14px}
+.book-year button:disabled {opacity:.5}
+.book-year form {display:grid;gap:12px;margin:22px 0;text-align:left;font-size:14px}
+.book-year textarea,.book-year input,.book-year form button {display:block;width:100%;border:1px solid #c6cebb;background:#fffdf7;padding:12px;border-radius:12px;font:inherit;color:inherit;font-size:16px;margin-top:5px}
+.book-year form button {background:#284638;color:white}
+.book-year h2 {font:24px Georgia,serif}
+.book-row {display:block;text-align:left;padding:14px 0;border-top:1px solid #ccd1c3;text-decoration:none;font-size:14px}
+.book-row b {display:block;font:20px Georgia,serif;margin-bottom:4px}
+.book-gift {width:min(360px,90vw);padding:0;border:0;border-radius:24px;background:#fffaf0;color:#284638;text-align:center;box-shadow:0 20px 70px #102f2940}
+.book-gift::backdrop {background:#08261fc4;backdrop-filter:blur(4px)}
+.book-gift article {padding:36px 26px 40px;overflow-wrap:anywhere}
+.book-gift button {position:absolute;right:10px;top:10px;width:44px;height:44px;background:none;border:0;color:inherit;font-size:26px}
+.book-gift span {display:block;color:#b57933;font-size:36px}
+.book-gift p {font-size:11px;letter-spacing:2px}
+.book-gift h2 {font:32px/1.2 Georgia,serif;margin:20px 0 10px}
+.book-gift article div {color:#8b462e;font:italic 19px Georgia,serif}
+.book-year textarea {resize:vertical;line-height:1.5;margin-bottom:5px}
+.book-gift blockquote {margin:24px 0 0;padding-top:18px;border-top:1px solid #e4d6bc;text-align:left;white-space:pre-wrap;font:17px/1.55 Georgia,serif}
+.book-gift blockquote b {display:block;font:600 13px system-ui;color:#785331;margin-bottom:8px}
+.year-bar,.story-share header,.story-open {display:flex;align-items:center;justify-content:space-between}
+.story-open {gap:6px;background:transparent;border:0;color:inherit;font-size:14px;padding:12px;margin:-12px -12px -12px 0}
+.story-share {padding:0;border:none;border-radius:24px;width:min(390px,94vw);max-height:94dvh;color:#284638;background:#fffdf7;overscroll-behavior:contain}
+.story-share::backdrop {background:#0a221fcc;backdrop-filter:blur(5px)}
+html:has(.story-share[open]) {overflow:hidden;scrollbar-gutter:stable}
+.story-share section {padding:12px 20px 18px}
+.story-share h2 {font:21px Georgia,serif;margin:0}
+.story-share header button {border:0;background:none;color:inherit;font-size:26px;width:44px;height:44px;margin-right:-10px}
+.story-share svg {display:block;width:min(100%,32dvh,286px);height:auto;margin:10px auto 18px;border-radius:12px;box-shadow:0 3px 16px #25392d18}
+.story-share section>button {background:#284638;color:white;border:1px solid #284638;border-radius:24px;padding:12px 4px;font-size:14px;width:100%}
+.story-share section>button+button {background:transparent;color:#284638;margin-top:8px}
+.story-share p {font-size:13px;margin:10px 0 0}
+.story-share p:empty {display:none}
