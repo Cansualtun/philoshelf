@@ -224,6 +224,13 @@ test('kimlik doğrulama, token yenileme, içerik yaşam döngüsü', async () =>
     assert.equal((await req(bookPath,'DELETE',{id:firstBook.id,reader:crypto.randomUUID()})).status,404);
     assert.equal((await req(bookPath,'DELETE',{id:firstBook.id,reader:suggestion.reader})).status,200);
     assert.equal((await req(bookPath,'POST',suggestion)).status,200);
+    const target = adminBooks.books[1];
+    const adminBookPath = '/admin/books/2027/'+target.id;
+    assert.equal((await req(adminBookPath,'DELETE',target)).status,401);
+    assert.equal((await req(adminBookPath,'DELETE',target,userAuth.accessToken)).status,401);
+    assert.equal((await req(adminBookPath,'DELETE',{...target,title:'Farklı'},adminRelogin.accessToken)).status,409);
+    assert.equal((await req(adminBookPath,'DELETE',target,adminRelogin.accessToken)).status,200);
+    assert.ok(!(await (await req(bookPath)).json()).some(book=>book.id===target.id));
     // Duplicate email rejected
     assert.equal(
       (await req('/auth/register', 'POST', {
