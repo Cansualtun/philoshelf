@@ -361,11 +361,23 @@ export const server = http.createServer(async (req, res) => {
     if (path === '/api/books/2027' && req.method === 'GET') {
       const reader = req.headers['x-book-reader'];
       const keys = reader ? bookKeys(reader) : [];
-      const rows = db.prepare('SELECT id,title,author,reason,reader,user_id FROM books_2027 ORDER BY id DESC').all();
-      return send(200, rows.map(({reader,user_id,...book}) => {
+      const rows = db.prepare('SELECT id,title,author,reason,reader,user_id,guest_name FROM books_2027 ORDER BY id DESC').all();
+      return send(200, rows.map(({reader,user_id,guest_name,...book}) => {
         const mine = bookUser ? user_id === bookUser.id : !user_id && keys.includes(reader);
-        return mine ? {...book, mine:true} : book;
+        if (!mine) return book;
+        return bookUser ? {...book,mine:true} : {...book,mine:true,guestName:guest_name};
       }));
+    }
+    if (path === '/api/books/2027' && req.method === 'DELETE') {
+      const data = await body(req);
+      if (!Number.isSafeInteger(data?.id)) return send(400, {error:'Geçersiz öneri.'});
+      const result = bookUser
+        ? db.prepare('DELETE FROM books_2027 WHERE id=? AND user_id=?').run(data.id,bookUser.id)
+        : typeof data.reader === 'string' && /^[a-f0-9-]{36}$/i.test(data.reader)
+          ? db.prepare('DELETE FROM books_2027 WHERE id=? AND user_id IS NULL AND reader IN (?,?,?)')
+              .run(data.id,...bookKeys(data.reader))
+          : null;
+      return result?.changes ? send(200,{ok:true}) : send(404,{error:'Öneri bulunamadı veya sana ait değil.'});
     }
     if (path === '/api/books/2027' && req.method === 'POST') {
       const data = await body(req);
