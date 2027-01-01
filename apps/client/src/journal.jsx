@@ -1,4 +1,4 @@
-import desk from './desk.webp';
+import passage from './passage.webp';
 import React, {useState, useEffect, useRef} from 'react';
 import './journal.css';
 
@@ -84,31 +84,29 @@ export function Journal({profile,series,onNavigateSeries}) {
   const name = profile?.name || 'Philoshelf';
   return <>
     <header className="mast">
-      <div><h1>{name}<span>.</span></h1><div className="byline">Bir kitap, bir fikir, yeni bir bakış.</div></div>
+      <div className="imprint"><span aria-hidden="true">✦</span><div><h1>{name}<span>.</span></h1><div className="byline">Bir kitap, bir fikir, yeni bir bakış.</div></div></div>
       <nav aria-label="Kişisel menü">
       <button onClick={()=>{setDraw(null);dialog.current.showModal();}}><Icon path={bookmark}/>Kaydettiklerim</button>
         <a href="/profil"><Icon path="M8 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4 21a8 8 0 0 1 16 0"/>Hesabım</a>
       </nav>
     </header>
-    <section className="reading-desk" aria-label="Okuma masası">
-      <h2>Masada üç şey var. <i>Hangisi seni çağırıyor?</i></h2>
-      <p>Kitaba, pusulaya ya da kavanoza dokun.</p>
-      <div className="still">
-        <img src={desk} alt="Güneş alan ahşap bir masada yeşil bir kitap, pirinç pusula ve cam kavanoz"/>
-        <button aria-label="Kitap · Haftanın rafı" onClick={()=>library.current.showModal()}/>
-        <button aria-label="Pusula · Bugün neye ihtiyacın var?" onClick={()=>compass.current.showModal()}/>
-        <button aria-label="Düşünce kavanozu" onClick={()=>{pick();dialog.current.showModal();}}/>
-      </div>
-    </section>
-    <section className="landscape">
+    <section className="cover">
+      <div className="cover-copy">
       <div className="folio">GÜNÜN SORUSU <span>✦</span> {new Date(day*86400000).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).toLocaleUpperCase('tr')}</div>
-      <h2>{today}</h2>
+      <h2>{today.slice(0,today.lastIndexOf(' '))} <em>{today.slice(today.lastIndexOf(' ')+1)}</em></h2>
       <div className="actions">
         <button aria-pressed={saved.includes(today)} onClick={()=>toggle(today)}><Icon path={bookmark} filled={saved.includes(today)}/>{saved.includes(today)?'Kaydedildi':'Kaydet'}</button>
         <button onClick={share}><Icon path="M12 15V2m-5 5 5-5 5 5M4 11v9h16v-9"/>Paylaş</button>
       </div>
       <small role="status">{notice}</small>
+      </div>
+      <img src={passage} alt="Açık bir kitabın sayfalarından dağlara uzanan bir patika"/>
     </section>
+    <nav className="index-strip" aria-label="İçindekiler">
+      <button onClick={()=>library.current.showModal()}><span>01</span> Haftanın rafı</button>
+      <button onClick={()=>compass.current.showModal()}><span>02</span> Ruh hâli pusulası</button>
+      <button onClick={()=>{pick();dialog.current.showModal();}}><span>03</span> Düşünce kavanozu</button>
+    </nav>
     <dialog ref={compass} aria-label="Pusula">
       <button className="close" aria-label="Kapat" onClick={()=>compass.current.close()}>×</button>
     <section className="moods">
