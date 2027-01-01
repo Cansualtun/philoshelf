@@ -58,6 +58,8 @@ export function Journal({profile,series,onNavigateSeries}) {
   const library = useRef(null);
   const compass = useRef(null);
   const dialog = useRef(null);
+  const clubDate = new Date().toLocaleDateString('sv-SE',{timeZone:'Europe/Istanbul'});
+  const joining = clubDate < '2027-01-04';
   const today = questions[day%questions.length];
   const [book,author,prompt] = shelf[Math.floor((day+3)/7)%shelf.length];
   function toggle(question) {
@@ -102,17 +104,17 @@ export function Journal({profile,series,onNavigateSeries}) {
       </div>
       <img src={passage} alt="Açık bir kitabın sayfalarından dağlara uzanan bir patika"/>
     </section>
-    <section className="book-club" id="kitap-kulubu" aria-labelledby="club-title">
+    {clubDate < '2027-02-01' && <section className="book-club" id="kitap-kulubu" aria-labelledby="club-title">
       <div>
-        <div className="folio">PHILOSHELF KİTAP KULÜBÜ</div>
+        <div className="folio">KİTAP KULÜBÜ · KİM AE-RAN</div>
         <h2 id="club-title">Benim Mükemmel Hayatım</h2>
-        <p><time dateTime="2027-01-04">4 Ocak 2027</time>’de birlikte okumaya başlıyoruz.</p>
-        <p>Katılmak istersen Instagram’da <a href="https://www.instagram.com/philoshelf/" target="_blank" rel="noopener noreferrer">@philoshelf</a> hesabıma DM at.</p>
+        <p><time dateTime="2027-01-04">4 Ocak 2027</time>’de {joining ? 'birlikte okumaya başlıyoruz.' : 'okumaya başladık.'}</p>
+        {joining ? <p>Katılmak için 3 Ocak sonuna kadar Instagram’da <a href="https://www.instagram.com/philoshelf/" target="_blank" rel="noopener noreferrer">@philoshelf</a> hesabıma DM at.</p> : <p>25 Ocak haftasında kitabı konuşmak için çevrim içi buluşuyoruz.</p>}
       </div>
-      <a className="club-dm" href="https://ig.me/m/philoshelf" target="_blank" rel="noopener noreferrer">
+      {joining && <a className="club-dm" href="https://ig.me/m/philoshelf" target="_blank" rel="noopener noreferrer">
         <Icon path="M21 3 3 10l7 3 3 8 8-18ZM10 13 21 3"/> Instagram’dan DM gönder
-      </a>
-    </section>
+      </a>}
+    </section>}
     <nav className="index-strip" aria-label="İçindekiler">
       <button onClick={()=>library.current.showModal()}><span>01</span> Haftanın rafı</button>
       <button onClick={()=>compass.current.showModal()}><span>02</span> Ruh hâli pusulası</button>
