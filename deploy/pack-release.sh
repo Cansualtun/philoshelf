@@ -18,6 +18,7 @@ cp "$ROOT/deploy/ecosystem.config.cjs" "$OUT/deploy/ecosystem.config.cjs"
 cp "$ROOT/deploy/backup.mjs" "$OUT/deploy/backup.mjs"
 cp "$ROOT/deploy/remote.sh" "$OUT/deploy/remote.sh"
 cp "$ROOT/deploy/start.sh" "$OUT/deploy/start.sh"
+cp "$ROOT/deploy/configure-newsletter.sh" "$OUT/deploy/configure-newsletter.sh"
 cp "$ROOT/deploy/nginx.conf" "$OUT/deploy/nginx.conf"
 chmod +x "$OUT/deploy/remote.sh" "$OUT/deploy/start.sh"
 
