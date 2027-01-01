@@ -1,3 +1,4 @@
+import desk from './desk.webp';
 import React, {useState, useEffect, useRef} from 'react';
 import './journal.css';
 
@@ -54,6 +55,8 @@ export function Journal({profile,series,onNavigateSeries}) {
   const [notice,setNotice] = useState('');
   const [mood,setMood] = useState(null);
   const [draw,setDraw] = useState(null);
+  const library = useRef(null);
+  const compass = useRef(null);
   const dialog = useRef(null);
   const today = questions[day%questions.length];
   const [book,author,prompt] = shelf[Math.floor((day+3)/7)%shelf.length];
@@ -84,6 +87,16 @@ export function Journal({profile,series,onNavigateSeries}) {
       <div><h1>{name}<span>.</span></h1><div className="byline">Bir kitap, bir fikir, yeni bir bakış.</div></div>
       <button onClick={()=>{setDraw(null);dialog.current.showModal();}}><Icon path={bookmark}/>Kaydettiklerim</button>
     </header>
+    <section className="reading-desk" aria-label="Okuma masası">
+      <h2>Masada üç şey var. <i>Hangisi seni çağırıyor?</i></h2>
+      <p>Kitaba, pusulaya ya da kavanoza dokun.</p>
+      <div className="still">
+        <img src={desk} alt="Güneş alan ahşap bir masada yeşil bir kitap, pirinç pusula ve cam kavanoz"/>
+        <button aria-label="Kitap · Haftanın rafı" onClick={()=>library.current.showModal()}/>
+        <button aria-label="Pusula · Bugün neye ihtiyacın var?" onClick={()=>compass.current.showModal()}/>
+        <button aria-label="Düşünce kavanozu" onClick={()=>{pick();dialog.current.showModal();}}/>
+      </div>
+    </section>
     <section className="landscape">
       <div className="folio">GÜNÜN SORUSU <span>✦</span> {new Date(day*86400000).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).toLocaleUpperCase('tr')}</div>
       <h2>{today}</h2>
@@ -93,26 +106,31 @@ export function Journal({profile,series,onNavigateSeries}) {
       </div>
       <small role="status">{notice}</small>
     </section>
+    <dialog ref={compass} aria-label="Pusula">
+      <button className="close" aria-label="Kapat" onClick={()=>compass.current.close()}>×</button>
     <section className="moods">
       <h2>Bugün neye ihtiyacın var?</h2>
       <div>{moods.map(([label,path],i)=><button key={label} aria-pressed={mood===i} onClick={()=>setMood(mood===i?null:i)}><Icon path={path}/>{label}</button>)}</div>
       <div aria-live="polite">{mood!==null && <p>{moods[mood][2]}</p>}</div>
     </section>
+    </dialog>
     <h2 className="discover">Biraz keşfet</h2>
     <div className="tiles">
       <a href="/series" onClick={e=>{
         if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
         e.preventDefault(); onNavigateSeries();
       }}><Icon path="M12 7Q8 3 2 5v14q6-2 10 2 4-4 10-2V5q-6-2-10 2v14"/><strong>{series?.title||'15 Dakikalık Seri'}</strong>{series?.total_days||30} gün boyunca her gün {series?.duration_minutes||15} dakika oku.</a>
-      <button onClick={()=>{pick();dialog.current.showModal();}}><Icon path="M5 3h14v3H5zM7 6v2l-3 3v9q0 2 2 2h12q2 0 2-2v-9l-3-3V6M7 15l7-4 3 5-7 4z"/><strong>Düşünce kavanozu</strong>Rastgele bir soru çek.</button>
       <a href="/2027"><Icon path="M12 2l-6 8h3l-6 9h18l-6-9h3zM12 19v3"/><strong>2027 Kitap Ağacı</strong>Bir kitap as, okurların önerilerini keşfet.</a>
     </div>
     <a className="questions-link" href="/12-soru"><span aria-hidden="true">✦</span> 12 ay, 12 soru <span>→</span></a>
+    <dialog ref={library} aria-label="Haftanın rafı">
+      <button className="close" aria-label="Kapat" onClick={()=>library.current.close()}>×</button>
     <section className="shelf">
       <div className="folio">HAFTANIN RAFI</div>
       <h2>{book}</h2><i>{author}</i>
       <p>{prompt}</p>
     </section>
+    </dialog>
     {profile?.bio && <p className="about">{profile.bio}</p>}
     <dialog ref={dialog} aria-label={draw?'Düşünce kavanozu':'Kaydettiklerim'}>
       <button className="close" aria-label="Kapat" onClick={()=>dialog.current.close()}>×</button>

@@ -5,10 +5,8 @@
 .mast {justify-content:space-between;padding:26px 0}
 .mast h1 {margin:0;font:bold 36px Georgia;letter-spacing:-2px}
 .journal h2,.tiles strong {font:normal 30px/1.2 Georgia,serif;letter-spacing:-.8px;margin:0}
-.landscape {background:url('./reading.svg') right center / 45% auto no-repeat,#f4ead6;border-radius:23px;padding:52px 5%;min-height:360px}
 .folio {font:bold 11px system-ui;letter-spacing:1.65px;color:#85462c}
 .folio span {margin:0 9px}
-.landscape h2 {font-size:clamp(34px,4vw,48px);max-width:57%;margin:25px 0;letter-spacing:-1.6px;text-wrap:balance}
 .actions button,.moods button {border:1px solid #284f433f;border-radius:40px;padding:12px 19px}
 .actions button:first-child,.journal button[aria-pressed=true],.moods button:hover {background:#264c40;color:white}
 .journal button:hover,.tiles a:hover {text-decoration:underline}
@@ -17,7 +15,7 @@
 .moods>div:empty {display:none}
 .moods p,.journal dialog p {max-width:630px;font:21px/1.5 Georgia;margin:12px auto}
 .discover:after {content:'';height:1px;flex:1;background:#dcdacf}
-.tiles {display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:20px 0 36px}
+.tiles {display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin:20px 0 36px}
 .tiles a,.tiles button {position:relative;display:flex;flex-direction:column;align-items:start;text-align:left;border-radius:18px;padding:26px;background:#e1eadc;text-decoration:none;line-height:1.6}
 .tiles button {background:#f6e4d5;color:#773e2b}
 .tiles a:last-child {background:#e1ebeb;color:#254850}
@@ -34,12 +32,10 @@
 .journal dialog p {margin-top:26px}
 .journal small {display:block;margin-top:10px}
 @media(max-width:900px){
- .landscape {background-size:45% auto}
 }
 @media(max-width:700px){
  .mast h1 {font-size:28px}
  .mast button {font-size:12px;gap:4px}
- .landscape {padding:30px 6% 58%;background:url('./reading.svg') center bottom/80% auto no-repeat,#f4ead6}
  .landscape h2 {max-width:none;font-size:32px}
  .folio {font-size:10px;letter-spacing:1px}
  .actions,.moods>div {gap:7px}
@@ -51,8 +47,29 @@
 .byline {margin-top:4px;font:italic 15px Georgia,serif;color:#73533f}
 .questions-link {display:flex;align-items:center;gap:12px;text-decoration:none;margin:-14px 0 30px;color:#77402c;font:italic 19px Georgia,serif}
 .questions-link:hover {text-decoration:underline}
-.journal .shelf {padding:32px 28px 32px 42px;border:0;border-left:8px double #d4ac75;border-radius:4px 14px 14px 4px;background:#254439;color:#fff6df}
-.shelf .folio {color:#f2ce94}
 .shelf i {display:block;margin-top:6px;font:italic 19px Georgia,serif}
 .shelf p {font:19px/1.5 Georgia,serif}
 @media(max-width:500px){.byline{font-size:12px}.mast{gap:6px}.mast button{font-size:11px}.journal .shelf{padding:24px}}
+.journal *, .journal *::before, .journal *::after {animation:none!important;transition:none!important}
+.journal .destination:hover,.journal .destination:hover .destination-arrow {transform:none}
+.reading-desk {text-align:center;border-top:1px solid #ded9cb;padding-top:34px}
+.reading-desk h2 {font-size:clamp(30px,3.65vw,49px);text-wrap:balance;letter-spacing:-.04em}
+.reading-desk h2 i {color:#805236}
+.reading-desk p {color:#656052;font-size:15px;margin:12px 0 26px}
+.still {position:relative;aspect-ratio:2.32;overflow:hidden;border-radius:8px}
+.still img {width:100%;height:100%;object-fit:cover;display:block}
+.still button {position:absolute;top:8%;bottom:8%;width:30%;left:6%;border-radius:10px}
+.still button:nth-of-type(2) {left:37%;width:26%}
+.still button:last-child {left:65%}
+.still button:focus-visible {outline:2px solid ivory;outline-offset:-3px}
+.landscape {text-align:center;padding:42px 0 48px}
+.landscape h2 {font-size:clamp(27px,3vw,39px);text-wrap:balance;max-width:720px;margin:18px auto 24px}
+.landscape .actions {justify-content:center}
+.journal dialog .moods {margin:14px 0}
+@media(max-width:700px){
+ .still {aspect-ratio:1.5}
+ .reading-desk {padding-top:22px}
+ .reading-desk p {font-size:13px;margin-bottom:18px}
+ .reading-desk h2 i {display:block}
+ .landscape {padding:32px 0}
+}
