@@ -126,5 +126,5 @@ export function newsletter(db, body) {
       .run(randomUUID(),subject.trim(),content.trim(),now);
     return send(202,{count:active});
   }
-  return {publicRoute,admin};
+  return {publicRoute,admin,ready};
 }

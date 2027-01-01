@@ -428,6 +428,7 @@ export const server = http.createServer(async (req, res) => {
 
     if (path === '/api/public' && req.method === 'GET') {
       return send(200, {
+        newsletterReady: bulletin.ready,
         profile: db.prepare('SELECT name, bio FROM settings WHERE id = 1').get(),
         links: db.prepare('SELECT * FROM links WHERE active = 1 ORDER BY position, id').all(),
         series: db.prepare('SELECT title, duration_minutes, total_days FROM series_config WHERE id = 1').get(),
