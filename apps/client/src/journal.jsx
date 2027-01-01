@@ -85,7 +85,10 @@ export function Journal({profile,series,onNavigateSeries}) {
   return <>
     <header className="mast">
       <div><h1>{name}<span>.</span></h1><div className="byline">Bir kitap, bir fikir, yeni bir bakış.</div></div>
+      <nav aria-label="Kişisel menü">
       <button onClick={()=>{setDraw(null);dialog.current.showModal();}}><Icon path={bookmark}/>Kaydettiklerim</button>
+        <a href="/profil"><Icon path="M8 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4 21a8 8 0 0 1 16 0"/>Hesabım</a>
+      </nav>
     </header>
     <section className="reading-desk" aria-label="Okuma masası">
       <h2>Masada üç şey var. <i>Hangisi seni çağırıyor?</i></h2>

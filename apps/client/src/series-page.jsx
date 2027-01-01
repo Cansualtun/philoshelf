@@ -511,12 +511,12 @@ export function SeriesPage({onNavigateHome}) {
           <div className="series-auth-bar">
             {user ? (
               <>
-                <span className="user-pill" title={user.email}>
+                <a href="/profil" aria-label="Hesabım" className="user-pill" title={user.email}>
                   <span className="user-initial" aria-hidden="true">
                     {user.name.slice(0, 1).toUpperCase()}
                   </span>
                   <span className="user-name">{user.name}</span>
-                </span>
+                </a>
                 <button type="button" className="btn-ghost" onClick={handleLogout}>
                   Çıkış
                 </button>

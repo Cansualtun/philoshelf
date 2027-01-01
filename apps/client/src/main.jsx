@@ -1,3 +1,4 @@
+import {Account} from "./account.jsx";
 import React, {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {PlatformIcon} from './platform-icon.jsx';
@@ -80,6 +81,7 @@ function App() {
       window.scrollTo({top: 0});
     }
   }
+  if (pathname === "/profil" || pathname === "/profil/") return <Account/>;
   if (/^\/12-soru\/?$/.test(pathname)) return <NewYearPage/>;
   if (/^\/(2027|yeniyil)\/?$/.test(pathname)) return <BookTree/>;
   if (isSeriesPath(pathname)) {
