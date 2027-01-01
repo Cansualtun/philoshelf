@@ -1,0 +1,403 @@
+diff --git a/apps/client/src/hills.svg b/apps/client/src/hills.svg
+new file mode 100644
+index 0000000..e02ef4a
+--- /dev/null
++++ b/apps/client/src/hills.svg
+@@ -0,0 +1,21 @@
++<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360">
++<defs>
++ <filter id="grain"><feTurbulence baseFrequency=".47" numOctaves="3" stitchTiles="stitch"/></filter>
++ <path id="pine" d="M0 0L-5 18 -2 16 -10 32 -5 30 -15 48 -8 45 -19 64 -4 61 -3 76 3 76 4 61 18 64 8 45 14 48 5 30 10 32 2 16 5 18Z"/>
++ <g id="grove"><use href="#pine"/><use href="#pine" transform="translate(22 17) scale(.8)"/><use href="#pine" transform="translate(42 -16) scale(1.3)"/><use href="#pine" transform="translate(64 11) scale(.85)"/></g>
++</defs>
++<circle cx="395" cy="132" r="75" fill="#df874d"/>
++<path fill="#c3c4a3" d="M90 261L219 180 247 185 280 159 318 180 355 167 425 203 535 139 600 150V360H90Z"/>
++<path fill="#91a68a" d="M0 315Q115 201 194 211T337 228Q415 216 496 171T600 126V360H0Z"/>
++<path fill="#597e6c" d="M51 360Q140 238 218 246T366 252Q506 221 600 169V360Z"/>
++<path fill="#f4dbac" d="M375 250q-176 17-60 32t-197 78h123q263-59 95-81t39-29"/>
++<g fill="#284f43">
++<path d="M208 360Q316 321 418 288T600 212V360Z"/>
++<use href="#grove" transform="translate(358 259) scale(.65)"/>
++<use href="#grove" transform="translate(410 219)"/>
++<use href="#grove" transform="translate(488 155) scale(1.6)"/>
++<use href="#grove" transform="translate(568 76) scale(2.3)"/>
++<path fill="none" stroke="#284f43" stroke-width="2" d="M230 91q10-2 16 6 2-8 14-12m8-20q10-2 16 6 2-8 14-12m-4 48q6-1 10 4 2-5 10-7"/>
++</g>
++<path filter="url(#grain)" opacity=".25" d="M0 0H600V360H0z"/>
++</svg>
+diff --git a/apps/client/src/journal.css b/apps/client/src/journal.css
+new file mode 100644
+index 0000000..7c1f111
+--- /dev/null
++++ b/apps/client/src/journal.css
+@@ -0,0 +1,50 @@
++.journal {background:#faf8f1; min-height:100svh; padding:0 5% 36px;}
++.journal main {max-width:1080px;margin:auto}
++.journal button,.tiles a {display:inline-flex;align-items:center;gap:8px;background:none;color:inherit;border:0;padding:10px 0;font-size:14px;font-weight:500}
++.mast,.actions,.moods>div,.discover {display:flex;align-items:center;gap:14px;flex-wrap:wrap}
++.mast {justify-content:space-between;padding:26px 0}
++.mast h1 {margin:0;font:bold 36px Georgia;letter-spacing:-2px}
++.journal h2,.tiles strong {font:normal 30px/1.2 Georgia,serif;letter-spacing:-.8px;margin:0}
++.landscape {background:linear-gradient(90deg,#f4ead6 46%,transparent 66%),url('./hills.svg') right bottom / auto 100% no-repeat,#f4ead6;border-radius:23px;padding:52px 5%;min-height:360px}
++.folio {font:bold 11px system-ui;letter-spacing:1.65px;color:#85462c}
++.folio span {margin:0 9px}
++.landscape h2 {font-size:clamp(34px,4vw,48px);max-width:57%;margin:25px 0;letter-spacing:-1.6px;text-wrap:balance}
++.actions button,.moods button {border:1px solid #284f433f;border-radius:40px;padding:12px 19px}
++.actions button:first-child,.journal button[aria-pressed=true],.moods button:hover {background:#264c40;color:white}
++.journal button:hover,.tiles a:hover {text-decoration:underline}
++.moods {text-align:center;margin:42px 0 48px}
++.moods>div {justify-content:center;gap:10px;margin-top:20px}
++.moods>div:empty {display:none}
++.moods p,.journal dialog p {max-width:630px;font:21px/1.5 Georgia;margin:12px auto}
++.discover:after {content:'';height:1px;flex:1;background:#dcdacf}
++.tiles {display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin:20px 0 36px}
++.tiles a,.tiles button {position:relative;display:flex;flex-direction:column;align-items:start;text-align:left;border-radius:18px;padding:26px;background:#e1eadc;text-decoration:none;line-height:1.6}
++.tiles button {background:#f6e4d5;color:#773e2b}
++.tiles a:last-child {background:#e1ebeb;color:#254850}
++.tiles svg {width:34px;height:34px;margin-bottom:12px;stroke-width:1.2}
++.tiles strong {font-size:25px}
++.tiles>*:after {content:'';width:12px;height:12px;border-top:1.5px solid;border-right:1.5px solid;background:linear-gradient(135deg,transparent 46%,currentColor 47% 54%,transparent 55%);position:absolute;top:19px;right:24px;font-size:23px}
++.shelf {border-block:1px solid #dcdacf;padding:30px 0}
++.shelf h2 {margin-top:16px}
++.shelf p,.about {line-height:1.6;margin-bottom:0}
++.about {text-align:center;margin-top:32px}
++.journal dialog {width:min(92%,490px);border:0;border-radius:22px;padding:44px 26px 32px;color:inherit;background:#faf8f1}
++.journal dialog::backdrop {background:#142e27a6}
++.journal .close {position:absolute;right:18px;top:0;font-size:28px}
++.journal dialog p {margin-top:26px}
++.journal small {display:block;margin-top:10px}
++@media(max-width:900px){
++ .landscape {background-size:100% 100%,65% auto}
++}
++@media(max-width:700px){
++ .mast h1 {font-size:28px}
++ .mast button {font-size:12px;gap:4px}
++ .landscape {padding:30px 6% 44%;background:linear-gradient(#f4ead6 0%,transparent 32%) bottom/100% 54vw no-repeat,url('./hills.svg') bottom/100% auto no-repeat,#f4ead6}
++ .landscape h2 {max-width:none;font-size:32px}
++ .folio {font-size:10px;letter-spacing:1px}
++ .actions,.moods>div {gap:7px}
++ .actions button,.moods button {font-size:13px;padding:10px 12px}
++ .moods {margin:32px 0}
++ .moods h2 {font-size:25px}
++ .tiles {grid-template-columns:1fr}
++}
+diff --git a/apps/client/src/journal.jsx b/apps/client/src/journal.jsx
+new file mode 100644
+index 0000000..8af6205
+--- /dev/null
++++ b/apps/client/src/journal.jsx
+@@ -0,0 +1,132 @@
++import React, {useState, useEffect, useRef} from 'react';
++import './journal.css';
++
++const questions = [
++  'Kimse senden bir şey beklemeseydi bugün ne yapardın?',
++  'En son ne zaman bir fikrini değiştirdin?',
++  'Bir anıyı kokusuyla saklayabilseydin hangisini seçerdin?',
++  'Çocukken kurduğun hangi hayal hâlâ seninle?',
++  'Hangi kitabı ilk kez okuyormuş gibi okumak isterdin?',
++  'Kendini en çok nerede evinde hissediyorsun?',
++  'Bugün hangi küçük ayrıntıyı hatırlamak istersin?',
++  'Hangi soruyu sormaya henüz cesaret edemedin?',
++  'Bir günlüğüne hangi alışkanlığına ara verirdin?',
++  'Hangi konuda kendine biraz daha nazik davranabilirsin?',
++  'Zamanın geçtiğini en çok ne yaparken unutuyorsun?',
++  'Bir dostunun hangi sözü hâlâ sana eşlik ediyor?',
++  'Bugün bir şeye yeniden başlasan bu ne olurdu?',
++  'Sence iyi bir günü sıradan bir günden ne ayırır?',
++];
++const moods = [
++  ['Huzura','M4 20Q6 12 16 8M6 16Q0 5 21 3Q21 21 6 16','Bir dakika boyunca çevrendeki en uzak sesi dinle. Sonra en yakındaki sesi bul.'],
++  ['İlhama','M12 2Q13 11 21 12Q13 13 12 22Q11 13 3 12Q11 11 12 2M19 2v5m-2-2h4','İtalo Calvino’nun Görünmez Kentler kitabından bir kent seç. Senin hayalindeki kent hangi duyguyu taşırdı?'],
++  ['Odaklanmaya','M2 12h4m12 0h4M12 2v4m0 12v4M4 12a8 8 0 1 0 16 0a8 8 0 1 0-16 0M10 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0','Telefonunu sessize al. Önündeki on dakikada bitirebileceğin tek bir iş seç ve ilk adımı at.'],
++  ['Kendimi tanımaya','M12 21C-4 11 5 0 12 7C19 0 28 11 12 21Z','Bugün verdiğin bir kararı düşün. Kimin beklentisi bu kararda en çok söz sahibiydi?'],
++  ['Şaşırt beni','M3 6h3c6 0 6 12 12 12h3l-3-3m3 3-3 3M3 18q4 0 6-3m6-7q1-2 6-2l-3-3m3 3-3 3','Yanındaki kitabın 23. sayfasını aç. Gözünün takıldığı ilk kelimeyle kısa bir öyküye başla.']
++];
++const shelf = [
++  ['Kendime Düşünceler','Marcus Aurelius','Bugün seni meşgul eden şeylerin hangileri senin elinde?'],
++  ['Kendine Ait Bir Oda','Virginia Woolf','Düşünebilmek için nasıl bir alana ihtiyaç duyuyorsun?'],
++  ['Küçük Prens','Antoine de Saint-Exupéry','Birine zaman ayırmak aranızdaki bağı nasıl değiştiriyor?'],
++  ['Denemeler','Montaigne','Kendini anlatırken hangi çelişkilerini saklıyorsun?']
++];
++const bookmark = 'M6 21V4q0-1 1-1h10q1 0 1 1v17l-6-4z';
++function Icon({path, filled}) {
++  return <svg aria-hidden="true" width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" fill={filled?'currentColor':'none'}><path d={path}/></svg>;
++}
++function dayNumber() {
++  const d = new Date();
++  return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()) / 86400000;
++}
++const storageKey = 'philoshelf.questions';
++export function Journal({profile,series,onNavigateSeries}) {
++  const [day,setDay] = useState(dayNumber);
++  useEffect(()=>{
++    const timer = setInterval(()=>setDay(dayNumber()),30000);
++    return ()=>clearInterval(timer);
++  },[]);
++  const [saved,setSaved] = useState(()=>{
++    try {
++      const items = JSON.parse(localStorage.getItem(storageKey));
++      return Array.isArray(items) ? items.filter(item=>typeof item==='string') : [];
++    } catch { return []; }
++  });
++  const [notice,setNotice] = useState('');
++  const [mood,setMood] = useState(null);
++  const [draw,setDraw] = useState(null);
++  const dialog = useRef(null);
++  const today = questions[day%questions.length];
++  const [book,author,prompt] = shelf[Math.floor((day+3)/7)%shelf.length];
++  function toggle(question) {
++    const next = saved.includes(question) ? saved.filter(q=>q!==question) : [question,...saved];
++    try {
++      localStorage.setItem(storageKey,JSON.stringify(next));
++      setSaved(next);
++      setNotice('');
++    } catch { setNotice('Tarayıcı kayda izin vermedi.'); }
++  }
++  async function share() {
++    try {
++      if (navigator.share) await navigator.share({text:today,url:location.origin});
++      else {
++        await navigator.clipboard.writeText(today+' — '+location.origin);
++        setNotice('Soru kopyalandı.');
++      }
++    } catch(e) { if(e.name!=='AbortError') setNotice('Soruyu seçerek kopyalayabilirsin.'); }
++  }
++  function pick() {
++    const pool = questions.filter(q=>q!==draw && q!==today);
++    setDraw(pool[Math.floor(Math.random()*pool.length)]);
++  }
++  const name = profile?.name || 'Philoshelf';
++  return <>
++    <header className="mast">
++      <h1>{name}<span>.</span></h1>
++      <button onClick={()=>{setDraw(null);dialog.current.showModal();}}><Icon path={bookmark}/>Kaydettiklerim</button>
++    </header>
++    <section className="landscape">
++      <div className="folio">GÜNÜN SORUSU <span>✦</span> {new Date(day*86400000).toLocaleDateString('tr-TR',{day:'numeric',month:'long',year:'numeric',timeZone:'UTC'}).toLocaleUpperCase('tr')}</div>
++      <h2>{today}</h2>
++      <div className="actions">
++        <button aria-pressed={saved.includes(today)} onClick={()=>toggle(today)}><Icon path={bookmark} filled={saved.includes(today)}/>{saved.includes(today)?'Kaydedildi':'Kaydet'}</button>
++        <button onClick={share}><Icon path="M12 15V2m-5 5 5-5 5 5M4 11v9h16v-9"/>Paylaş</button>
++      </div>
++      <small role="status">{notice}</small>
++    </section>
++    <section className="moods">
++      <h2>Bugün neye ihtiyacın var?</h2>
++      <div>{moods.map(([label,path],i)=><button key={label} aria-pressed={mood===i} onClick={()=>setMood(mood===i?null:i)}><Icon path={path}/>{label}</button>)}</div>
++      <div aria-live="polite">{mood!==null && <p>{moods[mood][2]}</p>}</div>
++    </section>
++    <h2 className="discover">Biraz keşfet</h2>
++    <div className="tiles">
++      <a href="/series" onClick={e=>{
++        if(e.metaKey||e.ctrlKey||e.shiftKey||e.altKey||e.button!==0)return;
++        e.preventDefault(); onNavigateSeries();
++      }}><Icon path="M12 7Q8 3 2 5v14q6-2 10 2 4-4 10-2V5q-6-2-10 2v14"/><strong>{series?.title||'15 Dakikalık Seri'}</strong>{series?.total_days||30} gün boyunca her gün {series?.duration_minutes||15} dakika oku.</a>
++      <button onClick={()=>{pick();dialog.current.showModal();}}><Icon path="M5 3h14v3H5zM7 6v2l-3 3v9q0 2 2 2h12q2 0 2-2v-9l-3-3V6M7 15l7-4 3 5-7 4z"/><strong>Düşünce kavanozu</strong>Rastgele bir soru çek.</button>
++      <a href="/yeniyil"><Icon path="M12 2l-6 8h3l-6 9h18l-6-9h3zM12 19v3"/><strong>Yılbaşı ağacı</strong>12 ay için 12 soruyu keşfet.</a>
++    </div>
++    <section className="shelf">
++      <div className="folio">HAFTANIN RAFI</div>
++      <h2>{book} · <i>{author}</i></h2>
++      <p>{prompt}</p>
++    </section>
++    {profile?.bio && <p className="about">{profile.bio}</p>}
++    <dialog ref={dialog} aria-label={draw?'Düşünce kavanozu':'Kaydettiklerim'}>
++      <button className="close" aria-label="Kapat" onClick={()=>dialog.current.close()}>×</button>
++      {draw ? <>
++        <h2>Düşünce kavanozu</h2>
++        <p aria-live="polite">{draw}</p>
++        <div className="actions"><button onClick={pick}>Bir tane daha çek</button>
++        <button onClick={()=>toggle(draw)}>{saved.includes(draw)?'Kaydı kaldır':'Kaydet'}</button></div>
++      </> : <>
++        <h2>Kaydettiklerim</h2>
++        <small>Sorular yalnızca bu tarayıcıda saklanır.</small>
++        {!saved.length && <p>Henüz bir soru kaydetmedin.</p>}
++        {saved.map(q=><div key={q}><p>{q}</p><button onClick={()=>toggle(q)}>Kaydı kaldır</button></div>)}
++      </>}
++      <small role="status">{notice}</small>
++    </dialog>
++  </>;
++}
+diff --git a/apps/client/src/main.jsx b/apps/client/src/main.jsx
+index c2bb398..0992036 100644
+--- a/apps/client/src/main.jsx
++++ b/apps/client/src/main.jsx
+@@ -1,8 +1,10 @@
+ import React, {useEffect, useState} from 'react';
+ import {createRoot} from 'react-dom/client';
+ import {PlatformIcon} from './platform-icon.jsx';
++import {NewYearPage} from "./new-year.jsx";
+ import {SeriesPage} from './series-page.jsx';
+ import './style.css';
++import {Journal} from './journal.jsx';
+ 
+ function destination(url) {
+   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
+@@ -44,51 +46,21 @@ function LinksPage({onNavigateSeries}) {
+   const categories = ['Tümü', ...new Set(data?.links.map(link => link.category) || [])];
+   const filtered = data?.links.filter(link => category === 'Tümü' || link.category === category) || [];
+   const pages = Math.ceil(filtered.length / pageSize);
+-  const seriesTitle = data?.series?.title || '15 Dakikalık Seri';
+-  const seriesDays = data?.series?.total_days || 30;
+-  const seriesMinutes = data?.series?.duration_minutes || 15;
+-  return <div className="link-site">
+-    <div className="ambient ambient-one" aria-hidden="true"/>
+-    <div className="ambient ambient-two" aria-hidden="true"/>
+-    <main className="profile">
+-      <header className="profile-header">
+-        <div className="profile-mark" aria-hidden="true"><span>p</span><svg viewBox="0 0 24 24"><path d="M12 2v20M2 12h20M5 5l14 14M5 19 19 5"/></svg></div>
+-        <p className="kicker">BİR FİKİRLE BAŞLAR.</p>
+-        <h1>{data?.profile.name || 'Philoshelf'}<span>.</span></h1>
+-        <p className="profile-bio">{data?.profile.bio || 'Bir kitap, bir fikir, yeni bir bakış.'}</p>
+-      </header>
+-      <a
+-        href="/series"
+-        className="series-banner"
+-        onClick={e => {
+-          if (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0) return;
+-          e.preventDefault();
+-          onNavigateSeries();
+-        }}
+-      >
+-        <div className="series-banner-copy">
+-          <span className="series-banner-kicker">
+-            <span className="series-banner-dot" aria-hidden="true"/>
+-            {seriesDays} GÜN · GÜNDE {seriesMinutes} DK
+-          </span>
+-          <strong>{seriesTitle}</strong>
+-          <span>30 günlük yolculuğunu adım adım takip et</span>
+-        </div>
+-        <span className="series-banner-cta" aria-hidden="true">Başla →</span>
+-      </a>
+-      <section className="destinations" aria-label="Philoshelf bağlantıları" aria-busy={loading}>
++  return <div className="journal">
++    <main>
++      <Journal profile={data?.profile} series={data?.series} onNavigateSeries={onNavigateSeries}/>
++      {(error || loading || !!data?.links.length) && <section className="destinations" aria-label="Philoshelf bağlantıları" aria-busy={loading}>
+         <div className="section-label"><span>KEŞFET, OKU, BİRLİKTE DÜŞÜN.</span><span aria-hidden="true">↘</span></div>
+         {categories.length > 2 && <nav className="filters" aria-label="Kategoriler">{categories.map(item => <button key={item} aria-pressed={category === item} onClick={() => { setCategory(item); setPage(0); }}>{item}</button>)}</nav>}
+-        {error ? <div className="status" role="alert"><h2>Birazdan tekrar buluşalım.</h2><p>Bağlantılar şu anda yüklenemiyor.</p><button onClick={load}>Tekrar dene ↗</button></div>
++        {error ? <div className="status" role="alert"><h2>Ek bağlantılar yüklenemedi.</h2><button onClick={load}>Tekrar dene ↗</button></div>
+           : loading ? <div className="skeleton-list" role="status" aria-label="Bağlantılar yükleniyor">{[1,2,3].map(i => <div className="skeleton" key={i}/> )}</div>
+-          : !data?.links.length ? <div className="status"><span className="status-star">✳</span><h2>Yeni fikirler yolda.</h2><p>Yazılar, okuma listeleri ve buluşmalar.<br/>Çok yakında, tam burada.</p></div>
+           : <div className="destination-list">{filtered.slice(page * pageSize, (page + 1) * pageSize).map(link => <a className="destination" key={link.id} href={link.url} target="_blank" rel="noopener noreferrer" aria-label={`${link.title} — yeni sekmede açılır`}>
+             <PlatformIcon url={link.url}/>
+             <div className="destination-copy"><h2>{link.title}</h2><p>{link.description || destination(link.url)}</p></div>
+             <span className="destination-arrow" aria-hidden="true">↗</span>
+           </a>)}</div>}
+         {pages > 1 && !loading && !error && <nav className="pager" aria-label="Bağlantı sayfaları"><button disabled={page === 0} onClick={() => setPage(page - 1)} aria-label="Önceki bağlantılar">←</button><span aria-live="polite">{page + 1}<span> / {pages}</span></span><button disabled={page >= pages - 1} onClick={() => setPage(page + 1)} aria-label="Sonraki bağlantılar">→</button></nav>}
+-      </section>
++      </section>}
+       <footer className="profile-footer"><span className="footer-line"/><p>MERAKLA BİR ARADA <span aria-hidden="true">✳</span></p><span className="footer-line"/></footer>
+     </main>
+   </div>;
+@@ -107,6 +79,7 @@ function App() {
+       window.scrollTo({top: 0});
+     }
+   }
++  if (pathname === "/yeniyil" || pathname === "/yeniyil/") return <NewYearPage/>;
+   if (isSeriesPath(pathname)) {
+     return <SeriesPage onNavigateHome={() => navigate('/')}/>;
+   }
+diff --git a/apps/client/src/new-year.css b/apps/client/src/new-year.css
+new file mode 100644
+index 0000000..5f1103e
+--- /dev/null
++++ b/apps/client/src/new-year.css
+@@ -0,0 +1,37 @@
++.year-link { display:block; margin:16px auto; text-align:center; font-size:14px; text-underline-offset:4px; }
++.winter {
++  min-height:100svh;
++  text-align:center;
++  padding:24px 12px;
++  color:#fff6de;
++  background:radial-gradient(circle at 50% 45%, #315f50, #112f29 75%);
++}
++.winter a { color:#ffdc90; text-decoration:none; }
++.winter h1 { font:normal clamp(36px,6vw,60px) Georgia,serif; margin:22px 0 8px; }
++.winter p { margin:0; line-height:1.45; }
++.fir { position:relative; margin:14px auto; width:min(100%,420px); aspect-ratio:360/420; }
++.fir svg { display:block; width:100%; }
++.fir-star { filter:drop-shadow(0 0 10px #ffd98099); }
++.fir button {
++  position:absolute;
++  transform:translate(-50%,-50%);
++  width:clamp(38px,12%,50px);
++  aspect-ratio:1;
++  border-radius:50%;
++  border:1px solid #ffebba;
++  background:radial-gradient(circle at 32% 18%,#ff9880,#ac3535 55%,#6c2424);
++  color:white;
++  font:bold 18px Georgia,serif;
++  box-shadow:0 5px 8px #10272166;
++}
++.fir button:nth-of-type(3n+1) {
++  background:radial-gradient(circle at 32% 18%,#fff8d4,#f3c573 55%,#bc7431);
++  color:#462f18;
++}
++.fir button:hover,.fir button:focus-visible,.fir button[aria-pressed=true] {
++  outline:2px solid #fff6de;
++  outline-offset:3px;
++  box-shadow:0 0 22px #ffdc90;
++}
++.winter section { max-width:500px; margin:auto; font:22px Georgia,serif; }
++.winter strong { display:block; margin-bottom:8px; color:#ffdc90; font:600 14px system-ui; letter-spacing:2px; text-transform:uppercase; }
+diff --git a/apps/client/src/new-year.jsx b/apps/client/src/new-year.jsx
+new file mode 100644
+index 0000000..a0d436d
+--- /dev/null
++++ b/apps/client/src/new-year.jsx
+@@ -0,0 +1,52 @@
++import React, {useEffect, useState} from 'react';
++import './new-year.css';
++
++const ornaments = [
++  ['Ocak', 50, 22, 'Yeni yılda ilk kez neyi denemek istersin?'],
++  ['Şubat', 42, 35, 'Kime daha sık “İyi ki varsın” demek istiyorsun?'],
++  ['Mart', 58, 36, 'Hangi fikrini yeniden gözden geçirmeye hazırsın?'],
++  ['Nisan', 33, 49, 'Çocukken merak ettiğin hangi sorunun peşine düşerdin?'],
++  ['Mayıs', 50, 51, 'Hangi kitabı bir arkadaşınla birlikte okumak isterdin?'],
++  ['Haziran', 67, 48, 'Kendine bir gün ayırsan onu nasıl geçirirdin?'],
++  ['Temmuz', 26, 64, 'Yavaşladığında neleri fark ediyorsun?'],
++  ['Ağustos', 42, 66, 'Hangi küçük alışkanlık gününü güzelleştiriyor?'],
++  ['Eylül', 58, 65, 'Kimden ne öğrenmek isterdin?'],
++  ['Ekim', 74, 63, 'Neye hayır demek sana zaman kazandırırdı?'],
++  ['Kasım', 35, 79, 'Bu yıl hangi anı bir mektupta saklamak isterdin?'],
++  ['Aralık', 65, 79, 'Bir yıl sonraki kendine hangi soruyu sormak istersin?'],
++];
++
++export function NewYearPage() {
++  const [selected, setSelected] = useState(null);
++  useEffect(() => {
++    const previous = document.title;
++    document.title = 'Yılbaşı ağacı · Philoshelf';
++    return () => { document.title = previous; };
++  }, []);
++
++  return <main className="winter">
++    <a href="/">← Philoshelf</a>
++    <h1>Yılbaşı ağacı</h1>
++    <p>12 ay, 12 soru. Bir süs seç ve sorunu keşfet.</p>
++    <div className="fir" role="group" aria-label="Aylar">
++      <svg viewBox="0 0 360 420" aria-hidden="true">
++        <ellipse cx="180" cy="400" rx="115" ry="8" fill="#112f29"/>
++        <path fill="#bd8556" d="M163 354h34v46h-34z"/>
++        {['#316d56','#397b60','#43886a','#509374'].map((fill,i) =>
++          <g key={fill} transform={`translate(180 ${346-i*72}) scale(${1-i*.185} ${1-i*.115})`}>
++            <path fill={fill} stroke="#214d40" strokeWidth="3"
++              d="M0 -150 Q65 -52 161 10 Q128 28 91 18 Q48 45 0 29 Q-48 45 -91 18 Q-128 28 -161 10 Q-65 -52 0 -150"/>
++            <path d="M-132 -9 Q0 40 132 -9" fill="none" stroke="#ffdb8e" strokeWidth="5" strokeLinecap="round" strokeDasharray="1 16"/>
++          </g>)}
++        <path className="fir-star" fill="#ffdc90" d="M180 3l8 19 21 2-16 14 5 21-18-11-18 11 5-21-16-14 21-2z"/>
++      </svg>
++      {ornaments.map(([month,x,y],i) =>
++        <button key={month} style={{left:x+'%',top:y+'%'}} aria-label={month}
++          aria-pressed={selected === i} onClick={() => setSelected(i)}>{i+1}</button>)}
++    </div>
++    <section aria-live="polite" aria-atomic="true">
++      {selected !== null && <><strong>{ornaments[selected][0]}</strong>
++        <p>{ornaments[selected][3]}</p></>}
++    </section>
++  </main>;
++}
