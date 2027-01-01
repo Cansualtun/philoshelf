@@ -290,7 +290,7 @@ export function BookTree() {
   const visible = books?.slice(page*size,(page+1)*size) || [];
   const current = visible.find(b=>b.id===selected);
   return <main className="book-year">
-    <header className="year-bar"><a href="/">← Philoshelf</a><a href="#onerilerim">Önerilerim</a><StoryShare books={visible}/></header>
+    <header className="year-bar"><a href="/">← Philoshelf</a><a href="/profil">Hesabım</a><a href="#onerilerim">Önerilerim</a><StoryShare books={visible}/></header>
     <h1>2027’de Okunabilecek Kitaplar</h1>
     <p>Yeni yıl ağacına bir kitap as. Başkalarının önerilerini keşfetmek için süslere dokun.</p>
     <section id="tree" className="winter">

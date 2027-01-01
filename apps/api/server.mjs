@@ -77,6 +77,10 @@ CREATE TABLE IF NOT EXISTS users(
   password_hash TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+CREATE TABLE IF NOT EXISTS user_avatars(
+  user_id INTEGER PRIMARY KEY REFERENCES users(id) ON DELETE CASCADE,
+  pixels BLOB NOT NULL
+);
 CREATE TABLE IF NOT EXISTS user_refresh_tokens(
   id INTEGER PRIMARY KEY,
   user_id INTEGER NOT NULL,
@@ -296,11 +300,11 @@ function seriesDayFields(b) {
   return [b.title.trim(), b.description.trim(), cleanUrl, duration, b.published ? 1 : 0];
 }
 
-async function body(req) {
+async function body(req, limit = 16384) {
   let s = '';
   for await (const c of req) {
     s += c;
-    if (s.length > 16384) throw Error('İstek çok büyük');
+    if (s.length > limit) throw Error('İstek çok büyük');
   }
   return JSON.parse(s || '{}');
 }
@@ -453,6 +457,31 @@ export const server = http.createServer(async (req, res) => {
         user: user || null,
         progress: user ? getUserProgress(user.id) : [],
       });
+    }
+
+    if (path === '/api/me/avatar') {
+      const user = requireUser(req);
+      if (!user) return send(401, {error:'Oturumun sona erdi. Sayfayı yenile.'});
+      if (req.method === 'GET') {
+        const row = db.prepare('SELECT pixels FROM user_avatars WHERE user_id=?').get(user.id);
+        return send(200, {pixels:row ? Buffer.from(row.pixels).toString('base64') : null});
+      }
+      if (req.method === 'DELETE') {
+        db.prepare('DELETE FROM user_avatars WHERE user_id=?').run(user.id);
+        return send(200, {ok:true});
+      }
+      if (req.method === 'PUT') {
+        // Store only fixed-size RGBA pixels, never uploaded files or their metadata.
+        const {pixels} = await body(req, 115000);
+        if (typeof pixels !== 'string' || pixels.length !== 144*144*4/3*4 ||
+            !/^[A-Za-z0-9+/]+$/.test(pixels)) {
+          return send(400, {error:'Geçersiz fotoğraf.'});
+        }
+        db.prepare('INSERT INTO user_avatars(user_id,pixels) VALUES (?,?) ON CONFLICT(user_id) DO UPDATE SET pixels=excluded.pixels')
+          .run(user.id,Buffer.from(pixels,'base64'));
+        return send(200, {ok:true});
+      }
+      return send(405, {error:'Geçersiz işlem.'});
     }
 
     if (path === '/api/auth/register' && req.method === 'POST') {
