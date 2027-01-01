@@ -1,5 +1,6 @@
 import React, {useEffect, useState} from 'react';
 import './account.css';
+import {Avatar} from './avatar.jsx';
 
 const key = 'philoshelf.user.refresh';
 
@@ -18,6 +19,7 @@ async function request(path, body, token) {
 }
 
 export function Account() {
+  const [token,setToken] = useState('');
   const [user,setUser] = useState(null);
   const [busy,setBusy] = useState(true);
   const [register,setRegister] = useState(false);
@@ -31,6 +33,7 @@ export function Account() {
     try {
       const session = await request('auth/'+action,body);
       localStorage.setItem(key,session.refreshToken);
+      setToken(session.accessToken);
       setUser(session.user);
       const [reading,tree] = await Promise.allSettled([
         request('series',null,session.accessToken),
@@ -58,6 +61,7 @@ export function Account() {
     setBusy(true);
     const refreshToken=localStorage.getItem(key);
     localStorage.removeItem(key);
+    setToken('');
     setUser(null);
     setBooks(null);
     setSeries(null);
@@ -73,7 +77,7 @@ export function Account() {
       {user && <button disabled={busy} onClick={logout}>Çıkış yap</button>}
     </header>
     {busy ? <p role="status">Hesap bilgileri yükleniyor…</p> : user ? <>
-      <div className="initial">{user.name[0].toLocaleUpperCase('tr')}</div>
+      <Avatar name={user.name} token={token}/>
       <h1>{user.name}</h1><p>{user.email}</p>
       <section>
         <h2>Okuma serim</h2>

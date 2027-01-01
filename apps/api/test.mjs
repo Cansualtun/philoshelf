@@ -201,6 +201,19 @@ test('kimlik doğrulama, token yenileme, içerik yaşam döngüsü', async () =>
     assert.equal(reg.status, 201);
     let userAuth = await reg.json();
     assert.equal(userAuth.user.name, 'Deniz');
+    const avatar = '/me/avatar';
+    const pixels = Buffer.alloc(144*144*4, 127).toString('base64');
+    assert.equal((await req(avatar)).status,401);
+    assert.equal((await req(avatar,'PUT',{pixels:'bad'},userAuth.accessToken)).status,400);
+    assert.equal((await req(avatar,'PUT',{pixels},userAuth.accessToken)).status,200);
+    assert.deepEqual(await (await req(avatar,'GET',null,userAuth.accessToken)).json(),{pixels});
+    const secondAccount = await (await req('/auth/register','POST',{
+      name:'Ada',email:'ada@example.org',password:'password123'
+    })).json();
+    assert.deepEqual(await (await req(avatar,'GET',null,secondAccount.accessToken)).json(),{pixels:null});
+    assert.equal((await req("/admin/users/"+secondAccount.user.id,"DELETE",null,adminRelogin.accessToken)).status,200);
+    assert.equal((await req(avatar,'DELETE',null,userAuth.accessToken)).status,200);
+    assert.deepEqual(await (await req(avatar,'GET',null,userAuth.accessToken)).json(),{pixels:null});
     assert.equal((await req('/admin/books/2027')).status,401);
     const memberBook = await (await req(bookPath,'POST',suggestion,userAuth.accessToken)).json();
     const adminBooks = await (await req('/admin/books/2027','GET',null,adminRelogin.accessToken)).json();
