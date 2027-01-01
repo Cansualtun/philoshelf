@@ -4,4 +4,5 @@ set -a
 # shellcheck disable=SC1091
 source /etc/philoshelf/philoshelf.env
 set +a
+export DATA_DIR="${DATA_DIR:-/var/lib/philoshelf/data}"
 exec /root/.nvm/versions/node/v24.11.1/bin/node /var/www/philoshelf/current/apps/api/server.mjs

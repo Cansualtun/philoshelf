@@ -7,8 +7,14 @@ import bcrypt from 'bcrypt';
 const dir = process.env.DATA_DIR || new URL('../../.data/', import.meta.url).pathname;
 mkdirSync(dir, {recursive: true});
 const db = new DatabaseSync(`${dir}/philoshelf.sqlite`);
-
 db.exec(`
+CREATE TABLE IF NOT EXISTS books_2027(
+  id INTEGER PRIMARY KEY,
+  reader TEXT UNIQUE NOT NULL,
+  title TEXT NOT NULL,
+  author TEXT NOT NULL,
+  reason TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS links(
   id INTEGER PRIMARY KEY,
   title TEXT NOT NULL,
@@ -87,6 +93,18 @@ CREATE TABLE IF NOT EXISTS user_series_progress(
   FOREIGN KEY(user_id) REFERENCES users(id) ON DELETE CASCADE
 );
 `);
+// Add fields in place so previous recommendations keep their IDs and owners.
+const columns = db.prepare('PRAGMA table_info(books_2027)').all();
+for (const [name, definition] of Object.entries({
+  reason: "TEXT NOT NULL DEFAULT ''",
+  guest_name: 'TEXT',
+  user_id: 'INTEGER REFERENCES users(id) ON DELETE SET NULL',
+  created_at: 'TEXT',
+})) {
+  if (!columns.some(column => column.name === name)) {
+    db.exec(`ALTER TABLE books_2027 ADD COLUMN ${name} ${definition}`);
+  }
+}
 
 const seedDayStmt = db.prepare(
   'INSERT OR IGNORE INTO series_days(day, title, description, url, duration_minutes, published) VALUES (?, ?, ?, ?, ?, ?)'
@@ -317,6 +335,12 @@ function isEmail(value) {
   return typeof value === 'string' && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value) && value.length <= 190;
 }
 
+// Keep the original reader hash as the first slot for existing recommendations.
+function bookKeys(reader) {
+  const hash = createHash('sha256').update(reader).digest('hex');
+  return [hash, hash + ':2', hash + ':3'];
+}
+
 export const server = http.createServer(async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
@@ -329,6 +353,71 @@ export const server = http.createServer(async (req, res) => {
 
   try {
     if (path === '/api/health' && req.method === 'GET') return send(200, {ok: true});
+
+    const bookUser = path === '/api/books/2027' ? requireUser(req) : null;
+    if (path === '/api/books/2027' && req.headers.authorization && !bookUser) {
+      return send(401, {error:'Oturumun sona erdi. Sayfayı yenile.'});
+    }
+    if (path === '/api/books/2027' && req.method === 'GET') {
+      const reader = req.headers['x-book-reader'];
+      const keys = reader ? bookKeys(reader) : [];
+      const rows = db.prepare('SELECT id,title,author,reason,reader,user_id,guest_name FROM books_2027 ORDER BY id DESC').all();
+      return send(200, rows.map(({reader,user_id,guest_name,...book}) => {
+        const mine = bookUser ? user_id === bookUser.id : !user_id && keys.includes(reader);
+        if (!mine) return book;
+        return bookUser ? {...book,mine:true} : {...book,mine:true,guestName:guest_name};
+      }));
+    }
+    if (path === '/api/books/2027' && req.method === 'DELETE') {
+      const data = await body(req);
+      if (!Number.isSafeInteger(data?.id)) return send(400, {error:'Geçersiz öneri.'});
+      const result = bookUser
+        ? db.prepare('DELETE FROM books_2027 WHERE id=? AND user_id=?').run(data.id,bookUser.id)
+        : typeof data.reader === 'string' && /^[a-f0-9-]{36}$/i.test(data.reader)
+          ? db.prepare('DELETE FROM books_2027 WHERE id=? AND user_id IS NULL AND reader IN (?,?,?)')
+              .run(data.id,...bookKeys(data.reader))
+          : null;
+      return result?.changes ? send(200,{ok:true}) : send(404,{error:'Öneri bulunamadı veya sana ait değil.'});
+    }
+    if (path === '/api/books/2027' && req.method === 'POST') {
+      const data = await body(req);
+      const clean = value => typeof value === 'string' ? value.trim().replace(/\s+/g, ' ') : '';
+      const title = clean(data?.title);
+      const author = clean(data?.author);
+      const reason = typeof data?.reason === 'string' ? data.reason.trim() : '';
+      if (!reason || reason.length > 500) {
+        return send(400, {error: 'Kitabı neden önerdiğini en fazla 500 karakterle yaz.'});
+      }
+      const reader = clean(data?.reader);
+      if (!/^[a-f0-9-]{36}$/i.test(reader) || !title || title.length > 120 || !author || author.length > 80) {
+        return send(400, {error: 'Kitap adını ve yazarı kontrol et.'});
+      }
+      const guest = bookUser ? null : clean(data?.guestName);
+      if (!bookUser && (!guest || guest.length > 80)) return send(400,{error:'Adını veya rumuzunu yaz.'});
+      const userId = bookUser?.id ?? null;
+      const keys = bookKeys(reader);
+      if (data.id !== undefined) {
+        if (!Number.isSafeInteger(data.id)) return send(400, {error:'Geçersiz öneri.'});
+        const edited = db.prepare(`
+          UPDATE books_2027 SET title=?, author=?, reason=?, guest_name=?
+          WHERE id=? AND user_id IS ? AND (? IS NOT NULL OR reader IN (?,?,?)) RETURNING id,title,author,reason
+        `).get(title, author, reason, guest, data.id, userId, userId, ...keys);
+        return edited ? send(200, edited) : send(404, {error:'Öneri bulunamadı.'});
+      }
+      const book = bookUser ? db.prepare(`
+        INSERT INTO books_2027(reader,title,author,reason,user_id,created_at)
+        SELECT lower(hex(randomblob(32))),?,?,?,?,datetime('now')
+        WHERE (SELECT count(*) FROM books_2027 WHERE user_id=?) < 3
+        RETURNING id,title,author,reason
+      `).get(title, author, reason, userId, userId) : db.prepare(`
+        WITH slots(token) AS (VALUES (?), (?), (?))
+        INSERT INTO books_2027(reader,title,author,reason,guest_name,created_at)
+        SELECT token,?,?,?,?,datetime('now') FROM slots WHERE token NOT IN (SELECT reader FROM books_2027)
+        LIMIT 1 RETURNING id,title,author,reason
+      `).get(...keys, title, author, reason, guest);
+      if (!book) return send(409, {error:'Üç öneri hakkını kullandın. Mevcut önerilerini düzenleyebilirsin.'});
+      return send(200, book);
+    }
 
     if (path === '/api/public' && req.method === 'GET') {
       return send(200, {
@@ -501,6 +590,24 @@ export const server = http.createServer(async (req, res) => {
 
     const admin = requireAdmin(req);
     if (!admin) return send(401, {error: 'Oturum gerekli'});
+
+    const adminBook = path.match(/^\/api\/admin\/books\/2027\/(\d+)$/);
+    if (adminBook && req.method === 'DELETE') {
+      const expected = await body(req);
+      const result = db.prepare(`
+        DELETE FROM books_2027 WHERE id=? AND title=? AND author=? AND reason=? AND created_at IS ?
+      `).run(Number(adminBook[1]), expected.title, expected.author, expected.reason, expected.created_at ?? null);
+      return result.changes ? send(200,{ok:true}) : send(409,{error:'Öneri değişti veya silindi. Listeyi yenile.'});
+    }
+
+    if (path === '/api/admin/books/2027' && req.method === 'GET') {
+      const books = db.prepare(`
+        SELECT b.id,b.title,b.author,b.reason,b.created_at,b.guest_name,
+               u.id AS user_id,u.name,u.email
+        FROM books_2027 b LEFT JOIN users u ON u.id=b.user_id ORDER BY b.id DESC
+      `).all();
+      return send(200, {books});
+    }
 
     if (path === '/api/admin/me' && req.method === 'GET') {
       return send(200, {admin: {id: admin.id, email: admin.email}});

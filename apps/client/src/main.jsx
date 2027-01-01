@@ -5,6 +5,7 @@ import {NewYearPage} from "./new-year.jsx";
 import {SeriesPage} from './series-page.jsx';
 import './style.css';
 import {Journal} from './journal.jsx';
+import {BookTree} from './book-tree.jsx';
 
 function destination(url) {
   try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; }
@@ -80,6 +81,7 @@ function App() {
     }
   }
   if (pathname === "/yeniyil" || pathname === "/yeniyil/") return <NewYearPage/>;
+  if (pathname === '/2027' || pathname === '/2027/') return <BookTree/>;
   if (isSeriesPath(pathname)) {
     return <SeriesPage onNavigateHome={() => navigate('/')}/>;
   }

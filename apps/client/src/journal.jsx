@@ -107,6 +107,7 @@ export function Journal({profile,series,onNavigateSeries}) {
       <button onClick={()=>{pick();dialog.current.showModal();}}><Icon path="M5 3h14v3H5zM7 6v2l-3 3v9q0 2 2 2h12q2 0 2-2v-9l-3-3V6M7 15l7-4 3 5-7 4z"/><strong>Düşünce kavanozu</strong>Rastgele bir soru çek.</button>
       <a href="/yeniyil"><Icon path="M12 2l-6 8h3l-6 9h18l-6-9h3zM12 19v3"/><strong>Yılbaşı ağacı</strong>12 ay için 12 soruyu keşfet.</a>
     </div>
+    <a className="tree-link" href="/2027"><span aria-hidden="true">✦</span> 2027’de Okunabilecek Kitaplar <span>→</span></a>
     <section className="shelf">
       <div className="folio">HAFTANIN RAFI</div>
       <h2>{book} · <i>{author}</i></h2>
