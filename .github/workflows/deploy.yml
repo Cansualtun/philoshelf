@@ -39,22 +39,30 @@ jobs:
           SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
           SSH_HOST: ${{ secrets.DEPLOY_HOST }}
           SSH_USER: ${{ secrets.DEPLOY_USER }}
+          SSH_PORT: ${{ secrets.DEPLOY_PORT }}
         run: |
           set -euo pipefail
-          test -n "$SSH_KEY"
-          test -n "$SSH_HOST"
-          test -n "$SSH_USER"
+          : "${SSH_KEY:?DEPLOY_SSH_KEY missing}"
+          : "${SSH_HOST:?DEPLOY_HOST missing}"
+          : "${SSH_USER:?DEPLOY_USER missing}"
+          SSH_PORT="${SSH_PORT:-22}"
+          [[ "$SSH_PORT" =~ ^[0-9]+$ ]] || exit 1
           mkdir -p ~/.ssh
           chmod 700 ~/.ssh
           # GitHub secret bazen tek satırda \n kaçışlı gelir
           printf '%s\n' "$SSH_KEY" | sed 's/\r$//' | sed 's/\\n/\n/g' > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
           ssh-keygen -y -f ~/.ssh/deploy_key >/dev/null
-          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          for attempt in 1 2 3; do
+            if ssh-keyscan -T 10 -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts; then break; fi
+            sleep 3
+          done
+          test -s ~/.ssh/known_hosts || { echo "::error::SSH host not reachable. Check DEPLOY_HOST, DEPLOY_PORT and firewall."; exit 1; }
           {
             echo "Host philoshelf-deploy"
             echo "  HostName ${SSH_HOST}"
             echo "  User ${SSH_USER}"
+            echo "  Port ${SSH_PORT}"
             echo "  IdentityFile ~/.ssh/deploy_key"
             echo "  IdentitiesOnly yes"
             echo "  PreferredAuthentications publickey"
@@ -67,10 +75,15 @@ jobs:
           ssh philoshelf-deploy 'echo ssh_ok'
 
       - name: Upload and activate
+        env:
+          RESEND_API_KEY: ${{ secrets.RESEND_API_KEY }}
         run: |
           set -euo pipefail
           RELEASE="$(date -u +%Y%m%dT%H%M%SZ)-${GITHUB_SHA::7}"
           REMOTE="/var/www/philoshelf/releases/$RELEASE"
           ssh philoshelf-deploy "mkdir -p '$REMOTE'"
           rsync -az --delete -e 'ssh' release-dist/ "philoshelf-deploy:$REMOTE/"
+          if [[ -n "$RESEND_API_KEY" ]]; then
+            printf '%s\n' "$RESEND_API_KEY" | ssh philoshelf-deploy "bash '$REMOTE/deploy/configure-newsletter.sh'"
+          fi
           ssh philoshelf-deploy "bash '$REMOTE/deploy/remote.sh' '$RELEASE'"

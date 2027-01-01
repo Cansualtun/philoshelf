@@ -1,3 +1,4 @@
+import {Newsletter} from './newsletter.jsx';
 import {Account} from "./account.jsx";
 import React, {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -50,7 +51,7 @@ function LinksPage({onNavigateSeries}) {
   const pages = Math.ceil(filtered.length / pageSize);
   return <div className="journal">
     <main>
-      <Journal profile={data?.profile} series={data?.series} onNavigateSeries={onNavigateSeries}/>
+      <Journal newsletterReady={data?.newsletterReady} profile={data?.profile} series={data?.series} onNavigateSeries={onNavigateSeries}/>
       {(error || loading || !!data?.links.length) && <section className="destinations" aria-label="Philoshelf bağlantıları" aria-busy={loading}>
         <div className="section-label"><span>KEŞFET, OKU, BİRLİKTE DÜŞÜN.</span><span aria-hidden="true">↘</span></div>
         {categories.length > 2 && <nav className="filters" aria-label="Kategoriler">{categories.map(item => <button key={item} aria-pressed={category === item} onClick={() => { setCategory(item); setPage(0); }}>{item}</button>)}</nav>}
@@ -81,6 +82,7 @@ function App() {
       window.scrollTo({top: 0});
     }
   }
+  if (pathname === "/abonelik" || pathname === "/abonelik/") return <Newsletter manage/>;
   if (pathname === "/profil" || pathname === "/profil/") return <Account/>;
   if (/^\/12-soru\/?$/.test(pathname)) return <NewYearPage/>;
   if (/^\/(2027|yeniyil)\/?$/.test(pathname)) return <BookTree/>;

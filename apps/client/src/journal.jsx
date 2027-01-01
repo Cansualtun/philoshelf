@@ -1,3 +1,4 @@
+import {Newsletter} from './newsletter.jsx';
 import passage from './passage.webp';
 import React, {useState, useEffect, useRef} from 'react';
 import './journal.css';
@@ -40,7 +41,7 @@ function dayNumber() {
   return Date.UTC(d.getFullYear(),d.getMonth(),d.getDate()) / 86400000;
 }
 const storageKey = 'philoshelf.questions';
-export function Journal({profile,series,onNavigateSeries}) {
+export function Journal({newsletterReady,profile,series,onNavigateSeries}) {
   const [day,setDay] = useState(dayNumber);
   useEffect(()=>{
     const timer = setInterval(()=>setDay(dayNumber()),30000);
@@ -145,6 +146,7 @@ export function Journal({profile,series,onNavigateSeries}) {
       <p>{prompt}</p>
     </section>
     </dialog>
+    {newsletterReady && <Newsletter/>}
     {profile?.bio && <p className="about">{profile.bio}</p>}
     <dialog ref={dialog} aria-label={draw?'Düşünce kavanozu':'Kaydettiklerim'}>
       <button className="close" aria-label="Kapat" onClick={()=>dialog.current.close()}>×</button>
