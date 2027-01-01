@@ -81,3 +81,23 @@
  .journal .index-strip button {justify-content:start;padding:13px 10px;font-size:20px;border-left:0}
  .index-strip button+button {border-top:1px solid #e4ddcf}
 }
+.book-club {
+  display:flex;align-items:center;justify-content:space-between;gap:24px;
+  flex-wrap:wrap;padding:30px 4%;margin:0 0 26px;
+  background:#23453b;color:#fffaea;border-left:8px double #d9b07c;border-radius:3px 12px 12px 3px
+}
+.book-club .folio {color:#efca97}
+.journal .book-club h2 {margin:10px 0;font:italic clamp(27px,3vw,38px)/1.15 Georgia,serif}
+.book-club p {font-size:15px;line-height:1.55;margin:3px 0}
+.book-club time {font-weight:700}
+.club-dm {
+  display:inline-flex;align-items:center;justify-content:center;gap:9px;
+  padding:14px 20px;border-radius:30px;background:#fff4dd;color:#23453b;
+  text-decoration:none;font-weight:600;font-size:14px
+}
+.club-dm:hover {text-decoration:underline}
+.book-club a:focus-visible {outline-color:#ffda99}
+@media(max-width:700px){
+  .book-club {padding:24px 18px;gap:16px}
+  .club-dm {width:100%;padding-inline:8px}
+}

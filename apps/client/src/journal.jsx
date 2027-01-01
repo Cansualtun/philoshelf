@@ -102,6 +102,17 @@ export function Journal({profile,series,onNavigateSeries}) {
       </div>
       <img src={passage} alt="Açık bir kitabın sayfalarından dağlara uzanan bir patika"/>
     </section>
+    <section className="book-club" id="kitap-kulubu" aria-labelledby="club-title">
+      <div>
+        <div className="folio">PHILOSHELF KİTAP KULÜBÜ</div>
+        <h2 id="club-title">Benim Mükemmel Hayatım</h2>
+        <p><time dateTime="2027-01-04">4 Ocak 2027</time>’de birlikte okumaya başlıyoruz.</p>
+        <p>Katılmak istersen Instagram’da <a href="https://www.instagram.com/philoshelf/" target="_blank" rel="noopener noreferrer">@philoshelf</a> hesabıma DM at.</p>
+      </div>
+      <a className="club-dm" href="https://ig.me/m/philoshelf" target="_blank" rel="noopener noreferrer">
+        <Icon path="M21 3 3 10l7 3 3 8 8-18ZM10 13 21 3"/> Instagram’dan DM gönder
+      </a>
+    </section>
     <nav className="index-strip" aria-label="İçindekiler">
       <button onClick={()=>library.current.showModal()}><span>01</span> Haftanın rafı</button>
       <button onClick={()=>compass.current.showModal()}><span>02</span> Ruh hâli pusulası</button>
