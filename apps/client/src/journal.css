@@ -5,7 +5,7 @@
 .mast {justify-content:space-between;padding:26px 0}
 .mast h1 {margin:0;font:bold 36px Georgia;letter-spacing:-2px}
 .journal h2,.tiles strong {font:normal 30px/1.2 Georgia,serif;letter-spacing:-.8px;margin:0}
-.landscape {background:linear-gradient(90deg,#f4ead6 46%,transparent 66%),url('./hills.svg') right bottom / auto 100% no-repeat,#f4ead6;border-radius:23px;padding:52px 5%;min-height:360px}
+.landscape {background:url('./reading.svg') right center / 45% auto no-repeat,#f4ead6;border-radius:23px;padding:52px 5%;min-height:360px}
 .folio {font:bold 11px system-ui;letter-spacing:1.65px;color:#85462c}
 .folio span {margin:0 9px}
 .landscape h2 {font-size:clamp(34px,4vw,48px);max-width:57%;margin:25px 0;letter-spacing:-1.6px;text-wrap:balance}
@@ -34,12 +34,12 @@
 .journal dialog p {margin-top:26px}
 .journal small {display:block;margin-top:10px}
 @media(max-width:900px){
- .landscape {background-size:100% 100%,65% auto}
+ .landscape {background-size:45% auto}
 }
 @media(max-width:700px){
  .mast h1 {font-size:28px}
  .mast button {font-size:12px;gap:4px}
- .landscape {padding:30px 6% 44%;background:linear-gradient(#f4ead6 0%,transparent 32%) bottom/100% 54vw no-repeat,url('./hills.svg') bottom/100% auto no-repeat,#f4ead6}
+ .landscape {padding:30px 6% 58%;background:url('./reading.svg') center bottom/80% auto no-repeat,#f4ead6}
  .landscape h2 {max-width:none;font-size:32px}
  .folio {font-size:10px;letter-spacing:1px}
  .actions,.moods>div {gap:7px}
@@ -48,3 +48,11 @@
  .moods h2 {font-size:25px}
  .tiles {grid-template-columns:1fr}
 }
+.byline {margin-top:4px;font:italic 15px Georgia,serif;color:#73533f}
+.questions-link {display:flex;align-items:center;gap:12px;text-decoration:none;margin:-14px 0 30px;color:#77402c;font:italic 19px Georgia,serif}
+.questions-link:hover {text-decoration:underline}
+.journal .shelf {padding:32px 28px 32px 42px;border:0;border-left:8px double #d4ac75;border-radius:4px 14px 14px 4px;background:#254439;color:#fff6df}
+.shelf .folio {color:#f2ce94}
+.shelf i {display:block;margin-top:6px;font:italic 19px Georgia,serif}
+.shelf p {font:19px/1.5 Georgia,serif}
+@media(max-width:500px){.byline{font-size:12px}.mast{gap:6px}.mast button{font-size:11px}.journal .shelf{padding:24px}}

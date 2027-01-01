@@ -81,7 +81,7 @@ export function Journal({profile,series,onNavigateSeries}) {
   const name = profile?.name || 'Philoshelf';
   return <>
     <header className="mast">
-      <h1>{name}<span>.</span></h1>
+      <div><h1>{name}<span>.</span></h1><div className="byline">Bir kitap, bir fikir, yeni bir bakış.</div></div>
       <button onClick={()=>{setDraw(null);dialog.current.showModal();}}><Icon path={bookmark}/>Kaydettiklerim</button>
     </header>
     <section className="landscape">
@@ -105,12 +105,12 @@ export function Journal({profile,series,onNavigateSeries}) {
         e.preventDefault(); onNavigateSeries();
       }}><Icon path="M12 7Q8 3 2 5v14q6-2 10 2 4-4 10-2V5q-6-2-10 2v14"/><strong>{series?.title||'15 Dakikalık Seri'}</strong>{series?.total_days||30} gün boyunca her gün {series?.duration_minutes||15} dakika oku.</a>
       <button onClick={()=>{pick();dialog.current.showModal();}}><Icon path="M5 3h14v3H5zM7 6v2l-3 3v9q0 2 2 2h12q2 0 2-2v-9l-3-3V6M7 15l7-4 3 5-7 4z"/><strong>Düşünce kavanozu</strong>Rastgele bir soru çek.</button>
-      <a href="/yeniyil"><Icon path="M12 2l-6 8h3l-6 9h18l-6-9h3zM12 19v3"/><strong>Yılbaşı ağacı</strong>12 ay için 12 soruyu keşfet.</a>
+      <a href="/2027"><Icon path="M12 2l-6 8h3l-6 9h18l-6-9h3zM12 19v3"/><strong>2027 Kitap Ağacı</strong>Bir kitap as, okurların önerilerini keşfet.</a>
     </div>
-    <a className="tree-link" href="/2027"><span aria-hidden="true">✦</span> 2027’de Okunabilecek Kitaplar <span>→</span></a>
+    <a className="questions-link" href="/12-soru"><span aria-hidden="true">✦</span> 12 ay, 12 soru <span>→</span></a>
     <section className="shelf">
       <div className="folio">HAFTANIN RAFI</div>
-      <h2>{book} · <i>{author}</i></h2>
+      <h2>{book}</h2><i>{author}</i>
       <p>{prompt}</p>
     </section>
     {profile?.bio && <p className="about">{profile.bio}</p>}

@@ -20,14 +20,14 @@ export function NewYearPage() {
   const [selected, setSelected] = useState(null);
   useEffect(() => {
     const previous = document.title;
-    document.title = 'Yılbaşı ağacı · Philoshelf';
+    document.title = '12 ay, 12 soru · Philoshelf';
     return () => { document.title = previous; };
   }, []);
 
-  return <main className="winter">
+  return <main className="question-year">
     <a href="/">← Philoshelf</a>
-    <h1>Yılbaşı ağacı</h1>
-    <p>12 ay, 12 soru. Bir süs seç ve sorunu keşfet.</p>
+    <h1>12 ay, 12 soru</h1>
+    <p>Bir süs seç ve sorunu keşfet.</p>
     <div className="fir" role="group" aria-label="Aylar">
       <svg viewBox="0 0 360 420" aria-hidden="true">
         <ellipse cx="180" cy="400" rx="115" ry="8" fill="#112f29"/>

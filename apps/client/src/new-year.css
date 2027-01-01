@@ -1,14 +1,13 @@
-.year-link { display:block; margin:16px auto; text-align:center; font-size:14px; text-underline-offset:4px; }
-.winter {
+.question-year {
   min-height:100svh;
   text-align:center;
   padding:24px 12px;
   color:#fff6de;
   background:radial-gradient(circle at 50% 45%, #315f50, #112f29 75%);
 }
-.winter a { color:#ffdc90; text-decoration:none; }
-.winter h1 { font:normal clamp(36px,6vw,60px) Georgia,serif; margin:22px 0 8px; }
-.winter p { margin:0; line-height:1.45; }
+.question-year a { color:#ffdc90; text-decoration:none; }
+.question-year h1 { font:normal clamp(36px,6vw,60px) Georgia,serif; margin:22px 0 8px; }
+.question-year p { margin:0; line-height:1.45; }
 .fir { position:relative; margin:14px auto; width:min(100%,420px); aspect-ratio:360/420; }
 .fir svg { display:block; width:100%; }
 .fir-star { filter:drop-shadow(0 0 10px #ffd98099); }
@@ -33,5 +32,5 @@
   outline-offset:3px;
   box-shadow:0 0 22px #ffdc90;
 }
-.winter section { max-width:500px; margin:auto; font:22px Georgia,serif; }
-.winter strong { display:block; margin-bottom:8px; color:#ffdc90; font:600 14px system-ui; letter-spacing:2px; text-transform:uppercase; }
+.question-year section { max-width:500px; margin:auto; font:22px Georgia,serif; }
+.question-year strong { display:block; margin-bottom:8px; color:#ffdc90; font:600 14px system-ui; letter-spacing:2px; text-transform:uppercase; }

@@ -80,8 +80,8 @@ function App() {
       window.scrollTo({top: 0});
     }
   }
-  if (pathname === "/yeniyil" || pathname === "/yeniyil/") return <NewYearPage/>;
-  if (pathname === '/2027' || pathname === '/2027/') return <BookTree/>;
+  if (/^\/12-soru\/?$/.test(pathname)) return <NewYearPage/>;
+  if (/^\/(2027|yeniyil)\/?$/.test(pathname)) return <BookTree/>;
   if (isSeriesPath(pathname)) {
     return <SeriesPage onNavigateHome={() => navigate('/')}/>;
   }
