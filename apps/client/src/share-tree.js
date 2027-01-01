@@ -216,7 +216,7 @@ export async function renderShareCardBlob({
     // Footer Signature
     ctx.fillStyle = '#748067';
     ctx.font = `700 20px ${sans}`;
-    ctx.fillText('HER GÜN 15 DAKİKA  ✳  links.philoshelf.com/series', width / 2, 1790);
+    ctx.fillText('HER GÜN 15 DAKİKA  ✳  philoshelf.com/series', width / 2, 1790);
   } else {
     // --- 1:1 SQUARE LAYOUT (1080 x 1080) ---
     ctx.fillStyle = '#6d7b62';
@@ -297,7 +297,7 @@ export async function renderShareCardBlob({
     ctx.textAlign = 'center';
     ctx.fillStyle = '#748067';
     ctx.font = `700 17px ${sans}`;
-    ctx.fillText('HER GÜN 15 DAKİKA  ✳  links.philoshelf.com/series', width / 2, 992);
+    ctx.fillText('HER GÜN 15 DAKİKA  ✳  philoshelf.com/series', width / 2, 992);
   }
 
   return new Promise((resolve, reject) => {
@@ -310,5 +310,5 @@ export async function renderShareCardBlob({
 
 export function buildShareCaption({seriesTitle, completedCount, totalDays, totalMinutes, streak}) {
   const stage = getTreeStage(completedCount);
-  return `Philoshelf ${seriesTitle}'nde ${completedCount}/${totalDays} günü (${totalMinutes} dk · ${streak} gün seri) tamamladım 🌱 İlerleme ağacım "${stage.name}" evresinde! Sen de katıl: https://links.philoshelf.com/series`;
+  return `Philoshelf ${seriesTitle}'nde ${completedCount}/${totalDays} günü (${totalMinutes} dk · ${streak} gün seri) tamamladım 🌱 İlerleme ağacım "${stage.name}" evresinde! Sen de katıl: https://philoshelf.com/series`;
 }

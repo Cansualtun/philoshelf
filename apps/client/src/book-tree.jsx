@@ -80,7 +80,7 @@ function StoryShare({books}) {
   const [ready,setReady] = useState(false);
   const [imageUrl,setImageUrl] = useState('');
   const [manualCopy,setManualCopy] = useState(false);
-  const url = 'https://links.philoshelf.com/2027';
+  const url = 'https://philoshelf.com/2027';
   const treeId = books.map(book=>book.id).join(',');
   useEffect(()=>{
     if (!open) return;
