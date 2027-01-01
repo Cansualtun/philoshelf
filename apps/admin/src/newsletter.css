@@ -1,0 +1,4 @@
+nav.admin-tabs {display:flex;flex-wrap:wrap}
+.newsletter-panel {overflow-wrap:anywhere}
+.newsletter-panel form,.newsletter-panel label {display:grid;gap:10px;margin:18px 0}
+.newsletter-panel textarea {width:100%;padding:12px;font:inherit;border:1px solid #bcc8bc;border-radius:10px}

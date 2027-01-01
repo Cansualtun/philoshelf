@@ -8,6 +8,7 @@ rm -rf "$OUT"
 mkdir -p "$OUT/apps/api" "$OUT/public/admin" "$OUT/deploy"
 
 cp "$ROOT/apps/api/server.mjs" "$OUT/apps/api/server.mjs"
+cp "$ROOT/apps/api/newsletter.mjs" "$OUT/apps/api/newsletter.mjs"
 cp "$ROOT/apps/api/package.json" "$OUT/apps/api/package.json"
 # API üretim bağımlılıkları (bcrypt)
 npm install --omit=dev --prefix "$OUT/apps/api"

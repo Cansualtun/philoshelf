@@ -1,7 +1,7 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {spawn} from 'node:child_process';
-import {mkdtemp, rm} from 'node:fs/promises';
+import {mkdtemp, rm, readdir, readFile} from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import net from 'node:net';
@@ -18,6 +18,9 @@ test('kimlik doğrulama, token yenileme, içerik yaşam döngüsü', async () =>
       env: {
         ...process.env,
         DATA_DIR: dir,
+        NEWSLETTER_PREVIEW_DIR: dir,
+        NEWSLETTER_ORIGIN: 'http://localhost:5173',
+        RESEND_API_KEY: '',
         PORT: String(port),
         AUTH_SECRET: 'test-auth-secret',
       },
@@ -82,6 +85,38 @@ test('kimlik doğrulama, token yenileme, içerik yaşam döngüsü', async () =>
     assert.ok(tokens.refreshToken);
 
     assert.equal((await req('/admin/links', 'GET', null, tokens.accessToken)).status, 200);
+
+    const subscription = {email:'reader@example.org',consent:true};
+    const subscribe = '/newsletter/subscribe';
+    const panel = '/admin/newsletter';
+    const list = async () => (await req(panel,'GET',null,tokens.accessToken)).json();
+    const sendBulletin = () => req(panel,'POST',{subject:'Kitap kulübü',content:'Yeni seçim',count:1},tokens.accessToken);
+    async function mailToken(action) {
+      for (let i=0;i<50;i++) {
+        for (const file of (await readdir(dir)).filter(name=>name.endsWith('.json'))) {
+          const message = await readFile(path.join(dir,file),'utf8');
+          const match = message.match(new RegExp('#'+action+'/([a-f0-9]{64})'));
+          if (match) return {secret:match[1]};
+        }
+        await new Promise(resolve=>setTimeout(resolve,40));
+      }
+      assert.fail('Bülten bağlantısı bulunamadı');
+    }
+    assert.equal((await req(panel)).status,401);
+    assert.equal((await req(subscribe,'POST',{...subscription,consent:false})).status,400);
+    assert.equal((await req(subscribe,'POST',subscription)).status,202);
+    assert.equal((await list()).subscribers.length,0);
+    assert.equal((await sendBulletin()).status,409);
+    const confirmToken = await mailToken('onay');
+    assert.equal((await req('/newsletter/onay','POST',confirmToken)).status,200);
+    assert.equal((await req('/newsletter/onay','POST',confirmToken)).status,400);
+    assert.equal((await list()).subscribers[0].email,subscription.email);
+    assert.equal((await sendBulletin()).status,202);
+    assert.equal((await sendBulletin()).status,409);
+    const unsubscribeToken = await mailToken('ayril');
+    assert.equal((await req('/newsletter/ayril','POST',unsubscribeToken)).status,200);
+    assert.ok((await list()).subscribers[0].departed);
+    assert.equal((await sendBulletin()).status,409);
 
     const refreshed = await req('/admin/refresh', 'POST', {refreshToken: tokens.refreshToken});
     assert.equal(refreshed.status, 200);

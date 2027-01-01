@@ -1,3 +1,4 @@
+import {Newsletter} from './newsletter.jsx';
 import {Account} from "./account.jsx";
 import React, {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
@@ -81,6 +82,7 @@ function App() {
       window.scrollTo({top: 0});
     }
   }
+  if (pathname === "/abonelik" || pathname === "/abonelik/") return <Newsletter manage/>;
   if (pathname === "/profil" || pathname === "/profil/") return <Account/>;
   if (/^\/12-soru\/?$/.test(pathname)) return <NewYearPage/>;
   if (/^\/(2027|yeniyil)\/?$/.test(pathname)) return <BookTree/>;

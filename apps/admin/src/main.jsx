@@ -1,3 +1,4 @@
+import {NewsletterPanel} from './newsletter.jsx';
 import React, {useEffect, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import '../../../packages/ui/style.css';
@@ -321,6 +322,7 @@ function App() {
                 onClick={()=>{setTab('books');setMessage('');}}>
                 Kitap Ağacı ({books.length})
               </button>
+              <button type="button" className={tab === "newsletter" ? "selected" : ""} onClick={()=>{setTab("newsletter");setMessage("");}}>Aboneler</button>
             </nav>
             {tab === 'links' ? (
               <div className="admin-grid">
@@ -629,7 +631,7 @@ function App() {
                   </form>
                 </section>
               </div>
-            ) : tab === 'books' ? (
+            ) : tab === "newsletter" ? <NewsletterPanel api={api}/> : tab === "books" ? (
               <section className="panel">
                 <div className="day-nav">
                   <h2>2027 Kitap Ağacı <span className="count">{books.length}</span></h2>

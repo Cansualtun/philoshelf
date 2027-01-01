@@ -1,3 +1,4 @@
+import {Newsletter} from './newsletter.jsx';
 import passage from './passage.webp';
 import React, {useState, useEffect, useRef} from 'react';
 import './journal.css';
@@ -145,6 +146,7 @@ export function Journal({profile,series,onNavigateSeries}) {
       <p>{prompt}</p>
     </section>
     </dialog>
+    <Newsletter/>
     {profile?.bio && <p className="about">{profile.bio}</p>}
     <dialog ref={dialog} aria-label={draw?'Düşünce kavanozu':'Kaydettiklerim'}>
       <button className="close" aria-label="Kapat" onClick={()=>dialog.current.close()}>×</button>

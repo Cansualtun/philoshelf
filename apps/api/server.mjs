@@ -1,3 +1,4 @@
+import {newsletter} from './newsletter.mjs';
 import http from 'node:http';
 import {DatabaseSync} from 'node:sqlite';
 import {mkdirSync} from 'node:fs';
@@ -345,6 +346,7 @@ function bookKeys(reader) {
   return [hash, hash + ':2', hash + ':3'];
 }
 
+const bulletin = newsletter(db, body);
 export const server = http.createServer(async (req, res) => {
   res.setHeader('Content-Type', 'application/json; charset=utf-8');
   res.setHeader('Cache-Control', 'no-store');
@@ -358,6 +360,7 @@ export const server = http.createServer(async (req, res) => {
   try {
     if (path === '/api/health' && req.method === 'GET') return send(200, {ok: true});
 
+    if (path.startsWith('/api/newsletter/')) return await bulletin.publicRoute(req,path,send);
     const bookUser = path === '/api/books/2027' ? requireUser(req) : null;
     if (path === '/api/books/2027' && req.headers.authorization && !bookUser) {
       return send(401, {error:'Oturumun sona erdi. Sayfayı yenile.'});
@@ -619,6 +622,7 @@ export const server = http.createServer(async (req, res) => {
 
     const admin = requireAdmin(req);
     if (!admin) return send(401, {error: 'Oturum gerekli'});
+    if (path === '/api/admin/newsletter') return await bulletin.admin(req,send);
 
     const adminBook = path.match(/^\/api\/admin\/books\/2027\/(\d+)$/);
     if (adminBook && req.method === 'DELETE') {
