@@ -1,0 +1,37 @@
+.year-link { display:block; margin:16px auto; text-align:center; font-size:14px; text-underline-offset:4px; }
+.winter {
+  min-height:100svh;
+  text-align:center;
+  padding:24px 12px;
+  color:#fff6de;
+  background:radial-gradient(circle at 50% 45%, #315f50, #112f29 75%);
+}
+.winter a { color:#ffdc90; text-decoration:none; }
+.winter h1 { font:normal clamp(36px,6vw,60px) Georgia,serif; margin:22px 0 8px; }
+.winter p { margin:0; line-height:1.45; }
+.fir { position:relative; margin:14px auto; width:min(100%,420px); aspect-ratio:360/420; }
+.fir svg { display:block; width:100%; }
+.fir-star { filter:drop-shadow(0 0 10px #ffd98099); }
+.fir button {
+  position:absolute;
+  transform:translate(-50%,-50%);
+  width:clamp(38px,12%,50px);
+  aspect-ratio:1;
+  border-radius:50%;
+  border:1px solid #ffebba;
+  background:radial-gradient(circle at 32% 18%,#ff9880,#ac3535 55%,#6c2424);
+  color:white;
+  font:bold 18px Georgia,serif;
+  box-shadow:0 5px 8px #10272166;
+}
+.fir button:nth-of-type(3n+1) {
+  background:radial-gradient(circle at 32% 18%,#fff8d4,#f3c573 55%,#bc7431);
+  color:#462f18;
+}
+.fir button:hover,.fir button:focus-visible,.fir button[aria-pressed=true] {
+  outline:2px solid #fff6de;
+  outline-offset:3px;
+  box-shadow:0 0 22px #ffdc90;
+}
+.winter section { max-width:500px; margin:auto; font:22px Georgia,serif; }
+.winter strong { display:block; margin-bottom:8px; color:#ffdc90; font:600 14px system-ui; letter-spacing:2px; text-transform:uppercase; }

@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360">
+<defs>
+ <filter id="grain"><feTurbulence baseFrequency=".47" numOctaves="3" stitchTiles="stitch"/></filter>
+ <path id="pine" d="M0 0L-5 18 -2 16 -10 32 -5 30 -15 48 -8 45 -19 64 -4 61 -3 76 3 76 4 61 18 64 8 45 14 48 5 30 10 32 2 16 5 18Z"/>
+ <g id="grove"><use href="#pine"/><use href="#pine" transform="translate(22 17) scale(.8)"/><use href="#pine" transform="translate(42 -16) scale(1.3)"/><use href="#pine" transform="translate(64 11) scale(.85)"/></g>
+</defs>
+<circle cx="395" cy="132" r="75" fill="#df874d"/>
+<path fill="#c3c4a3" d="M90 261L219 180 247 185 280 159 318 180 355 167 425 203 535 139 600 150V360H90Z"/>
+<path fill="#91a68a" d="M0 315Q115 201 194 211T337 228Q415 216 496 171T600 126V360H0Z"/>
+<path fill="#597e6c" d="M51 360Q140 238 218 246T366 252Q506 221 600 169V360Z"/>
+<path fill="#f4dbac" d="M375 250q-176 17-60 32t-197 78h123q263-59 95-81t39-29"/>
+<g fill="#284f43">
+<path d="M208 360Q316 321 418 288T600 212V360Z"/>
+<use href="#grove" transform="translate(358 259) scale(.65)"/>
+<use href="#grove" transform="translate(410 219)"/>
+<use href="#grove" transform="translate(488 155) scale(1.6)"/>
+<use href="#grove" transform="translate(568 76) scale(2.3)"/>
+<path fill="none" stroke="#284f43" stroke-width="2" d="M230 91q10-2 16 6 2-8 14-12m8-20q10-2 16 6 2-8 14-12m-4 48q6-1 10 4 2-5 10-7"/>
+</g>
+<path filter="url(#grain)" opacity=".25" d="M0 0H600V360H0z"/>
+</svg>
