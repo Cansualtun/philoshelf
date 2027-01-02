@@ -1,4 +1,4 @@
-.journey {height:260svh;--progress:0;background:#faf8f1}
+.journey {height:320svh;--progress:0;background:#faf8f1}
 .journey>div {position:sticky;top:0;height:100svh;overflow:hidden;background:#faf8f1 url('./passage.webp') center/contain no-repeat}
 .journey canvas {position:absolute;inset:0;display:block;width:100%;height:100%;opacity:0}
 .journey.painted canvas {opacity:1}

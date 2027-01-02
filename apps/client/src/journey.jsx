@@ -19,7 +19,7 @@ export function Journey() {
       history.replaceState(history.state,'',url);
     }
     let stopped=false, world, frame, flat=false;
-    let start, lead=0, walking=true;
+    let start, lastFrame, scroll=0, lead=0, walking=true;
     function reduce() {
       if (motion.matches) setEnabled(false);
     }
@@ -36,15 +36,24 @@ export function Journey() {
       const view=el.firstElementChild.offsetHeight;
       if (top>0) walking=false;
       if (top>=el.offsetHeight-1 || (!world && !flat)) return;
-      // Start with two steps, then blend the remaining distance into native scrolling.
+      // Freeze the opening distance on the first scroll to avoid a jump.
       if (walking) {
         start ??= now;
-        const t=Math.min(1,(now-start)/1450);
-        lead=.12*t*(2-t);
+        const t=Math.min(1,(now-start)/2400);
+        lead=.16*t*(1+t-t*t);
         if (t<1) schedule();
         else walking=false;
       }
-      const scroll=Math.max(0,Math.min(1,top/(el.offsetHeight-view)));
+      // Smooth the camera only, leaving native scrolling and the skip button intact.
+      const targetScroll=Math.max(0,Math.min(1,top/(el.offsetHeight-view)));
+      const dt=lastFrame==null ? 16 : Math.min(64,now-lastFrame);
+      lastFrame=now;
+      scroll+=(targetScroll-scroll)*(1-Math.exp(-dt/100));
+      if (Math.abs(targetScroll-scroll)<.0002) {
+        scroll=targetScroll;
+        lastFrame=undefined;
+      }
+      else schedule();
       const progress=lead+(1-lead)*scroll;
       const exit=Math.max(0,(top-el.offsetHeight+view)/view);
       el.style.setProperty('--fade',Math.min(1,exit*1.4));
