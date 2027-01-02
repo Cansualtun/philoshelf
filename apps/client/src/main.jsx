@@ -47,6 +47,9 @@ function LinksPage({onNavigateSeries}) {
     finally { setLoading(false); }
   }
   useEffect(() => { load(); }, []);
+  useEffect(() => {
+    if (!loading && location.hash === "#cevre") document.getElementById("cevre")?.scrollIntoView();
+  }, [loading]);
   const categories = ['Tümü', ...new Set(data?.links.map(link => link.category) || [])];
   const filtered = data?.links.filter(link => category === 'Tümü' || link.category === category) || [];
   const pages = Math.ceil(filtered.length / pageSize);
