@@ -1,31 +1,25 @@
-import React, {useEffect, useRef, useState} from 'react';
+import React, {useLayoutEffect, useRef, useState} from 'react';
 import './journey.css';
-
-function seen() {
-  try { return sessionStorage.getItem('philoshelf.intro')==='1'; }
-  catch { return false; }
-}
-function remember() {
-  try { sessionStorage.setItem('philoshelf.intro','1'); }
-  catch { /* Storage can be unavailable in private browsing. */ }
-}
 
 export function Journey() {
   const root = useRef(null);
   const canvas = useRef(null);
   const replay = new URLSearchParams(location.search).get('intro')==='1';
-  const [enabled,setEnabled] = useState(()=> replay || !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches && !seen());
-  useEffect(()=>{
+  const [enabled,setEnabled] = useState(()=> replay || !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches);
+  useLayoutEffect(()=>{
     if (!enabled) return;
     const el=root.current;
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
+    const restoration=history.scrollRestoration;
+    history.scrollRestoration='manual';
+    window.scrollTo(0,0);
     if (replay) {
       const url=new URL(location.href);
       url.searchParams.delete('intro');
       history.replaceState(history.state,'',url);
-      window.scrollTo(0,0);
     }
     let stopped=false, world, frame, flat=false;
+    let start, lead=0, walking=true;
     function reduce() {
       if (motion.matches) setEnabled(false);
     }
@@ -36,15 +30,22 @@ export function Journey() {
       el.classList.add('frames');
       schedule();
     }
-    function render() {
+    function render(now) {
       frame=0;
       const top=-el.getBoundingClientRect().top;
       const view=el.firstElementChild.offsetHeight;
-      if (top>=el.offsetHeight-1) {
-        remember();
-        return;
+      if (top>0) walking=false;
+      if (top>=el.offsetHeight-1 || (!world && !flat)) return;
+      // Start with two steps, then blend the remaining distance into native scrolling.
+      if (walking) {
+        start ??= now;
+        const t=Math.min(1,(now-start)/1450);
+        lead=.12*t*(2-t);
+        if (t<1) schedule();
+        else walking=false;
       }
-      const progress=Math.max(0,Math.min(1,top/(el.offsetHeight-view)));
+      const scroll=Math.max(0,Math.min(1,top/(el.offsetHeight-view)));
+      const progress=lead+(1-lead)*scroll;
       const exit=Math.max(0,(top-el.offsetHeight+view)/view);
       el.style.setProperty('--fade',Math.min(1,exit*1.4));
       el.style.setProperty('--progress',progress);
@@ -53,7 +54,10 @@ export function Journey() {
         el.style.setProperty('--column',(index%6)*20+'%');
         el.style.setProperty('--row',Math.floor(index/6)*100/9+'%');
       } else if (world) {
-        try { world.draw(progress,el.clientWidth,view); }
+        try {
+          world.draw(progress,el.clientWidth,view);
+          el.classList.add('painted');
+        }
         catch { fallback(); }
       }
     }
@@ -63,8 +67,7 @@ export function Journey() {
     import('./trail.js').then(({createTrail})=>{
       if (stopped) return;
       world=createTrail(canvas.current);
-      render();
-      if (!flat) el.classList.add('painted');
+      schedule();
     }).catch(fallback);
     const target=canvas.current;
     target.addEventListener('webglcontextlost',fallback);
@@ -73,6 +76,7 @@ export function Journey() {
     motion.addEventListener('change',reduce);
     return ()=>{
       stopped=true;
+      history.scrollRestoration=restoration;
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll',schedule);
       window.removeEventListener('resize',schedule);
@@ -89,7 +93,6 @@ export function Journey() {
       <canvas ref={canvas} aria-hidden="true"/>
       <strong>Philoshelf<span>.</span></strong>
       <button onClick={()=>{
-        remember();
         const home=document.getElementById('anasayfa');
         home.focus({preventScroll:true});
         home.scrollIntoView();
