@@ -1,3 +1,4 @@
+import {Journey} from './journey.jsx';
 import {Newsletter} from './newsletter.jsx';
 import {Account} from "./account.jsx";
 import React, {useEffect, useState} from 'react';
@@ -49,7 +50,9 @@ function LinksPage({onNavigateSeries}) {
   const categories = ['Tümü', ...new Set(data?.links.map(link => link.category) || [])];
   const filtered = data?.links.filter(link => category === 'Tümü' || link.category === category) || [];
   const pages = Math.ceil(filtered.length / pageSize);
-  return <div className="journal">
+  return <>
+    <Journey/>
+    <div className="journal" id="anasayfa" tabIndex={-1}>
     <main>
       <Journal newsletterReady={data?.newsletterReady} profile={data?.profile} series={data?.series} onNavigateSeries={onNavigateSeries}/>
       {(error || loading || !!data?.links.length) && <section className="destinations" aria-label="Philoshelf bağlantıları" aria-busy={loading}>
@@ -66,7 +69,7 @@ function LinksPage({onNavigateSeries}) {
       </section>}
       <footer className="profile-footer"><span className="footer-line"/><p>MERAKLA BİR ARADA <span aria-hidden="true">✳</span></p><span className="footer-line"/></footer>
     </main>
-  </div>;
+  </div></>;
 }
 function App() {
   const [pathname, setPathname] = useState(() => window.location.pathname);
