@@ -89,6 +89,7 @@ export function Journal({newsletterReady,profile,series,onNavigateSeries}) {
     <header className="mast">
       <div className="imprint"><span aria-hidden="true">✦</span><div><h1>{name}<span>.</span></h1><div className="byline">Bir kitap, bir fikir, yeni bir bakış.</div></div></div>
       <nav aria-label="Kişisel menü">
+        <a href="#cevre"><Icon path="M2 5h20v14H2zM2 5l10 8L22 5"/>Bülten</a>
       <button onClick={()=>{setDraw(null);dialog.current.showModal();}}><Icon path={bookmark}/>Kaydettiklerim</button>
         <a href="/profil"><Icon path="M8 7a4 4 0 1 0 8 0a4 4 0 1 0-8 0M4 21a8 8 0 0 1 16 0"/>Hesabım</a>
       </nav>
@@ -103,7 +104,10 @@ export function Journal({newsletterReady,profile,series,onNavigateSeries}) {
       </div>
       <small role="status">{notice}</small>
       </div>
-      <img src={passage} alt="Açık bir kitabın sayfalarından dağlara uzanan bir patika"/>
+      <a className="replay" href="/?intro=1">
+        <img src={passage} alt="Açık bir kitabın sayfalarından dağlara uzanan bir patika"/>
+        <span>▶ Yürüyüşü başlat</span>
+      </a>
     </section>
     {clubDate < '2027-02-01' && <section className="book-club" id="kitap-kulubu" aria-labelledby="club-title">
       <div>
@@ -146,7 +150,7 @@ export function Journal({newsletterReady,profile,series,onNavigateSeries}) {
       <p>{prompt}</p>
     </section>
     </dialog>
-    {newsletterReady && <Newsletter/>}
+    <Newsletter ready={newsletterReady}/>
     {profile?.bio && <p className="about">{profile.bio}</p>}
     <dialog ref={dialog} aria-label={draw?'Düşünce kavanozu':'Kaydettiklerim'}>
       <button className="close" aria-label="Kapat" onClick={()=>dialog.current.close()}>×</button>

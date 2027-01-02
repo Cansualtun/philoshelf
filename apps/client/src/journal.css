@@ -101,3 +101,4 @@
   .book-club {padding:24px 18px;gap:16px}
   .club-dm {width:100%;padding-inline:8px}
 }
+@media(max-width:480px){.journal .mast nav{gap:6px;flex-wrap:wrap}.journal .mast nav :is(a,button){font-size:12px;gap:3px}}
