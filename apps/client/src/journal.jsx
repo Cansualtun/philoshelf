@@ -103,7 +103,10 @@ export function Journal({newsletterReady,profile,series,onNavigateSeries}) {
       </div>
       <small role="status">{notice}</small>
       </div>
-      <img src={passage} alt="Açık bir kitabın sayfalarından dağlara uzanan bir patika"/>
+      <a className="replay" href="/?intro=1">
+        <img src={passage} alt="Açık bir kitabın sayfalarından dağlara uzanan bir patika"/>
+        <span>▶ Yürüyüşü başlat</span>
+      </a>
     </section>
     {clubDate < '2027-02-01' && <section className="book-club" id="kitap-kulubu" aria-labelledby="club-title">
       <div>

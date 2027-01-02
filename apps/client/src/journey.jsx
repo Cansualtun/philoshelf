@@ -13,14 +13,28 @@ function remember() {
 export function Journey() {
   const root = useRef(null);
   const canvas = useRef(null);
-  const [enabled,setEnabled] = useState(()=> !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches && !seen());
+  const replay = new URLSearchParams(location.search).get('intro')==='1';
+  const [enabled,setEnabled] = useState(()=> replay || !location.hash && !matchMedia('(prefers-reduced-motion: reduce)').matches && !seen());
   useEffect(()=>{
     if (!enabled) return;
     const el=root.current;
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
-    let stopped=false, world, frame;
+    if (replay) {
+      const url=new URL(location.href);
+      url.searchParams.delete('intro');
+      history.replaceState(history.state,'',url);
+      window.scrollTo(0,0);
+    }
+    let stopped=false, world, frame, flat=false;
+    function reduce() {
+      if (motion.matches) setEnabled(false);
+    }
     function fallback() {
-      if (!stopped) { remember(); setEnabled(false); }
+      if (stopped || flat) return;
+      flat=true;
+      el.classList.remove('painted');
+      el.classList.add('frames');
+      schedule();
     }
     function render() {
       frame=0;
@@ -34,7 +48,14 @@ export function Journey() {
       const exit=Math.max(0,(top-el.offsetHeight+view)/view);
       el.style.setProperty('--fade',Math.min(1,exit*1.4));
       el.style.setProperty('--progress',progress);
-      world?.draw(progress,el.clientWidth,view);
+      if (flat) {
+        const index=Math.round(progress*59);
+        el.style.setProperty('--column',(index%6)*20+'%');
+        el.style.setProperty('--row',Math.floor(index/6)*100/9+'%');
+      } else if (world) {
+        try { world.draw(progress,el.clientWidth,view); }
+        catch { fallback(); }
+      }
     }
     function schedule() {
       if (!frame) frame=requestAnimationFrame(render);
@@ -43,19 +64,19 @@ export function Journey() {
       if (stopped) return;
       world=createTrail(canvas.current);
       render();
-      el.classList.add('painted');
+      if (!flat) el.classList.add('painted');
     }).catch(fallback);
     const target=canvas.current;
     target.addEventListener('webglcontextlost',fallback);
     window.addEventListener('resize',schedule);
     window.addEventListener('scroll',schedule,{passive:true});
-    motion.addEventListener('change',fallback);
+    motion.addEventListener('change',reduce);
     return ()=>{
       stopped=true;
       cancelAnimationFrame(frame);
       window.removeEventListener('scroll',schedule);
       window.removeEventListener('resize',schedule);
-      motion.removeEventListener('change',fallback);
+      motion.removeEventListener('change',reduce);
       target.removeEventListener('webglcontextlost',fallback);
       world?.dispose();
     };
@@ -64,6 +85,7 @@ export function Journey() {
   if(!enabled) return null;
   return <section ref={root} className="journey" aria-label="Philoshelf’e giriş">
     <div>
+      <div className="trail-frames" aria-hidden="true"/>
       <canvas ref={canvas} aria-hidden="true"/>
       <strong>Philoshelf<span>.</span></strong>
       <button onClick={()=>{

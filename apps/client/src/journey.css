@@ -10,6 +10,13 @@
 .trail-hint {bottom:5%;width:100%;text-align:center;color:#fff9e9;font:italic 19px Georgia;text-shadow:0 1px 5px #14201a}
 .trail-hint::after {content:'';display:block;margin:12px auto 0;width:160px;height:2px;background:linear-gradient(90deg,#fff calc(var(--progress)*100%),#ffffff55 0)}
 #anasayfa:focus {outline:none}
-@media(prefers-reduced-motion:reduce){.journey{display:none}}
 .journey>div {opacity:calc(1 - var(--fade,0))}
 .journey strong {text-shadow:0 1px 10px #fff0d5,0 0 24px #fff0d5}
+.journey.frames .trail-frames {
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  width:max(100%,160svh);aspect-ratio:1.6;
+  background:url('./walk.webp') var(--column,0%) var(--row,0%)/600% 1000% no-repeat;
+}
+.replay {display:grid;justify-items:center;text-decoration:none;color:#264c40}
+.replay span {font-size:14px;border-bottom:1px solid;padding:6px;margin-bottom:12px}
+.replay:hover span {color:#983f26}
