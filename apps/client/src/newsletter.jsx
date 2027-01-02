@@ -31,8 +31,8 @@ export function Newsletter({manage=false,ready}) {
     finally {setBusy(false);}
   }
   return <section className={manage?'circle circle-page':'circle'} id="cevre">
-    <div className="folio">ÜCRETSİZ BÜLTEN</div>
-    <h2>Philoshelf Çevresi</h2>
+    <div className="folio">ÜCRETSİZ ABONELİK</div>
+    <h2>Haftalık Bülten</h2>
     {!valid ? <p>Bağlantı eksik. E-postandaki bağlantıyı tekrar aç.</p> :
       done ? <p role="status">{!manage?'Zaten abone değilsen e-postana gelen bağlantıyla kaydını onayla.':
         leaving?'Aboneliğin sona erdi.':'Aramıza hoş geldin! Aboneliğin onaylandı.'}</p> :

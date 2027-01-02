@@ -45,7 +45,7 @@ export function newsletter(db, body) {
     if (!active) return finish('skipped');
     if (Date.now()-job.created>23*hour) return finish('failed');
     try {
-      await deliver(job.email,job.subject,job.content+'\n\nPhiloshelf Çevresi · Abonelikten ayrıl\n'+link('ayril',job.removal),job.batch+'-'+job.id);
+      await deliver(job.email,job.subject,job.content+'\n\nPhiloshelf Haftalık Bülten · Abonelikten ayrıl\n'+link('ayril',job.removal),job.batch+'-'+job.id);
       finish('sent');
     } catch {
       if (job.attempts>=2) return finish('failed');
@@ -77,7 +77,7 @@ export function newsletter(db, body) {
       ON CONFLICT(email) DO UPDATE SET requested=excluded.requested,confirmation=excluded.confirmation,consent=excluded.consent`)
       .run(email,now,hash(secret));
     try {
-      await deliver(email,'Philoshelf Çevresi · Aboneliğini onayla',
+      await deliver(email,'Philoshelf Haftalık Bülten · Aboneliğini onayla',
         'Kitap önerileri ve etkinlik duyuruları için ücretsiz aboneliğini 24 saat içinde onayla.\n'+link('onay',secret)+'\n\nBu isteği sen yapmadıysan e-postayı yok sayabilirsin.',randomUUID());
       return send(202,{ok:true});
     } catch {

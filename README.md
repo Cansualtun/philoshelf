@@ -30,7 +30,7 @@ npm test
 
 Veriler `.data/philoshelf.sqlite` dosyasında tutulur; bu dizini yedekleyin. `DATA_DIR` ile konumu değiştirilebilir. API loopback adresine bağlanır, geliştirmede Vite `/api` isteklerini ona yönlendirir. Canlı dağıtımda iki arayüzün `/api` yollarını API'ye yönlendiren HTTPS reverse proxy gerekir. Sabit `AUTH_SECRET`, erişim sınırlama ve düzenli veri yedeği sağlanmadan internete açmayın.
 
-## Philoshelf Çevresi
+## Haftalık Bülten
 
 Okur hesabından bağımsız, ücretsiz ve e-posta onaylı bir bültendir. Ücretlendirme ve ödeme bilgisi toplama yoktur. Yönetim panelindeki **Aboneler** sekmesi doğrulanmış adresleri, ayrılanları ve son gönderimin durumunu gösterir. Adresler diğer alıcılara gösterilmez.
 

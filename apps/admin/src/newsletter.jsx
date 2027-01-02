@@ -31,7 +31,7 @@ export function NewsletterPanel({api}) {
     finally {setBusy(false);}
   }
   return <section className="panel newsletter-panel">
-    <div className="day-nav"><h2>Philoshelf Çevresi</h2><button disabled={busy} onClick={load}>Yenile</button></div>
+    <div className="day-nav"><h2>Haftalık Bülten</h2><button disabled={busy} onClick={load}>Yenile</button></div>
     <p role="status">{notice}</p>
     {data && <>
       <p><strong>{active} aktif abone</strong> · {subscribers.length-active} ayrılan · {subscribers.length} toplam doğrulanmış adres</p>
