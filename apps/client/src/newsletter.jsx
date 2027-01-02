@@ -39,7 +39,7 @@ export function Newsletter({manage=false,ready}) {
       <form onSubmit={handle}>
         {manage ? <p>{leaving?'Bülten aboneliğini sonlandırmak istiyor musun? Hesabın ve okuma kayıtların korunur.':'Kitap önerileri ve etkinlik duyuruları almak için aboneliğini onayla.'}</p> :
           <>
-            <p>Birlikte okuyacağımız kitapları ve yaklaşan buluşmaları e-postayla haber verelim.</p>
+            <p>Sana haftada bir e-posta göndereceğim. Her hafta içeriği farklı olacak. Bazen bir kitap önerisi, bazen aklıma takılan bir soru, bazen de bir buluşma daveti…</p>
             <input disabled={!ready} name="email" type="email" aria-label="E-posta adresin" autoComplete="email" placeholder="E-posta adresin" maxLength={190} required/>
             <label><input disabled={!ready} name="consent" type="checkbox" required/>Philoshelf’ten kitap önerileri ve etkinlik duyuruları almayı kabul ediyorum.</label>
           </>}

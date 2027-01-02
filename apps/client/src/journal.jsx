@@ -6,7 +6,7 @@ import './journal.css';
 const questions = [
   'Kimse senden bir şey beklemeseydi bugün ne yapardın?',
   'En son ne zaman bir fikrini değiştirdin?',
-  'Bir anıyı kokusuyla saklayabilseydin hangisini seçerdin?',
+  'Hangi kitabı ilk kez okuyormuş gibi okumak isterdin?',
   'Çocukken kurduğun hangi hayal hâlâ seninle?',
   'Hangi kitabı ilk kez okuyormuş gibi okumak isterdin?',
   'Kendini en çok nerede evinde hissediyorsun?',
