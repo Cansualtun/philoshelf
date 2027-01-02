@@ -1,10 +1,12 @@
 import * as T from 'three';
+import {RoundedBoxGeometry} from 'three/addons/geometries/RoundedBoxGeometry.js';
 
 const {sin,cos,PI}=Math;
 const path=d=>1.55*sin(d*.32)+.48*sin(d*.53);
+const valley=d=>T.MathUtils.smoothstep(d,9,18);
 const height=(x,d)=>{
   const bank=Math.max(0,Math.abs(x-path(d))-1.18);
-  return Math.min(bank*bank*.12,bank*.45)*(1+.46*sin(x*.6+d*.44)+.27*cos(d*.75));
+  return -.1*Math.max(0,d-17)+(1-.58*valley(d))*Math.min(bank*bank*.12,bank*.45)*(1+.46*sin(x*.6+d*.44)+.27*cos(d*.75));
 };
 
 function walker(scene) {
@@ -16,17 +18,38 @@ function walker(scene) {
     parent.add(mesh);
     return mesh;
   }
-  const dark=0x242622, coat=0x344339;
-  const body=part(root,new T.CylinderGeometry(.19,.24,.65,10),coat,0,1.17,0);
-  body.scale.z=.72;
-  part(root,new T.SphereGeometry(.148,14,12),0x392c23,0,1.65,0).scale.y=1.16;
-  part(root,new T.CylinderGeometry(.17,.175,.09,18),0x492f24,0,1.76,0);
-  part(root,new T.CylinderGeometry(.235,.23,.02,20),0x452c20,0,1.71,0);
-  part(root,new T.CylinderGeometry(.172,.155,.12,12),0xbf4820,0,1.49,0);
-  part(root,new T.BoxGeometry(.11,.35,.05),0xb94222,-.14,1.34,.14).rotation.z=-.18;
-  part(root,new T.BoxGeometry(.32,.39,.15),0x754124,0,1.2,.19);
-  part(root,new T.BoxGeometry(.335,.14,.16),0x975932,0,1.32,.2);
-  part(root,new T.BoxGeometry(.045,.052,.02),0xeeb56d,0,1.26,.29);
+  const dark=0x30353a, coat=0xd16a29, wool=0xffba45;
+  const torso=new T.Group();
+  torso.position.y=.91;
+  root.add(torso);
+  const round=(parent,w,h,depth,r,color,x,y,z)=>
+    part(parent,new RoundedBoxGeometry(w,h,depth,3,r),color,x,y,z);
+  round(torso,.45,.64,.33,.135,coat,0,.26,0);
+  round(torso,.46,.11,.345,.045,0xae4824,0,.02,0);
+  // Soft cap, ribbed cuff and a loose, striped scarf.
+  part(torso,new T.SphereGeometry(.168,18,12),0x462619,0,.75,0).scale.y=1.15;
+  part(torso,new T.SphereGeometry(.184,24,16),wool,0,.84,.014);
+  part(torso,new T.CylinderGeometry(.195,.19,.094,36),wool,0,.8,.01);
+  for(let i=0;i<32;i++){
+    const angle=2*PI*i/32;
+    part(torso,new T.CapsuleGeometry(.013,.065,3,6),0xffc565,.187*cos(angle),.8,.01+.187*sin(angle));
+  }
+  part(torso,new T.DodecahedronGeometry(.069,1),0xffdfa1,0,1.038,.04);
+  round(torso,.48,.15,.43,.075,0x982c1f,0,.579,0);
+  const scarf=round(torso,.1,.38,.059,.024,0xb52d1e,-.232,.411,.185);
+  for(const y of [-.13,-.09]) round(scarf,.103,.017,.061,.006,0xffbb65,0,y,0);
+  for(let i=0;i<5;i++) part(scarf,new T.CylinderGeometry(.006,.009,.06),0xb12e1e,i*.018-.036,-.2,0);
+  // Leather satchel, brass clasps and rolled blanket.
+  round(torso,.38,.43,.2,.065,0x794022,0,.292,.213);
+  round(torso,.37,.17,.08,.033,0xa86030,0,.398,.303);
+  round(torso,.24,.123,.065,.025,0x98502a,0,.17,.32);
+  for(const side of [-1,1]){
+    round(torso,.034,.186,.021,.006,0x552b1c,side*.116,.38,.348);
+    round(torso,.047,.037,.016,.004,0xf5b548,side*.116,.333,.363);
+  }
+  const blanket=part(torso,new T.CylinderGeometry(.072,.072,.475,18),0x55766a,0,.075,.288);
+  blanket.rotation.z=PI/2;
+  for(const side of [-1,1]) part(blanket,new T.CylinderGeometry(.075,.075,.033,16),0x4c291b,0,side*.142,0);
   const limbs=[-1,1].map(side=>{
     const joint=(parent,x,y)=>{
       const group=new T.Group();
@@ -35,21 +58,27 @@ function walker(scene) {
       return group;
     };
     const thigh=joint(root,side*.105,.9), calf=joint(thigh,0,-.435);
-    const arm=joint(root,side*.218,1.42), wrist=joint(arm,0,-.305);
+    const arm=joint(torso,side*.242,.505), wrist=joint(arm,0,-.305);
     part(thigh,new T.CylinderGeometry(.102,.079,.46,10),dark,0,-.21,0);
     part(calf,new T.CylinderGeometry(.081,.063,.43,10),dark,0,-.195,0);
-    part(calf,new T.BoxGeometry(.154,.12,.29),0x35251c,0,-.403,-.056);
-    part(arm,new T.CylinderGeometry(.084,.069,.35,10),coat,0,-.12,0);
-    part(wrist,new T.CylinderGeometry(.071,.053,.28,10),coat,0,-.126,0);
+    round(calf,.16,.15,.28,.045,0x60301b,0,-.39,-.056);
+    round(calf,.17,.039,.285,.015,0x261e1c,0,-.45,-.056);
+    part(calf,new T.CylinderGeometry(.08,.08,.075,12),0xe8c18d,0,-.288,0);
+    part(arm,new T.CapsuleGeometry(.091,.205,4,10),coat,0,-.12,0);
+    part(wrist,new T.CylinderGeometry(.083,.067,.28,12),coat,0,-.126,0);
     part(wrist,new T.SphereGeometry(.059,9,8),0x8b543b,0,-.294,0);
     return {side,thigh,calf,arm,wrist};
   });
-  return (d,phase)=>{
-    root.position.set(path(d),-.031+.027*cos(phase*2),-d);
+  return (d,phase,rest)=>{
+    torso.rotation.y=.104*sin(phase)*(1-rest);
+    torso.rotation.z=.028*cos(phase)*(1-rest);
+    scarf.rotation.z=-.26-.16*sin(phase+.4)*(1-rest);
+    torso.rotation.x=-.08*(1-rest);
+    root.position.set(path(d),-.003-.027*(1-cos(phase*2))*(1-rest),-d);
     root.rotation.y=-Math.atan((path(d+.05)-path(d-.05))*10);
     for(const {side,thigh,calf,arm,wrist} of limbs) {
-      const stride=side*sin(phase);
-      const bend=.12+.72*Math.max(0,side*cos(phase));
+      const stride=side*sin(phase)*(1-rest);
+      const bend=.12+.72*Math.max(0,side*cos(phase))*(1-rest);
       thigh.rotation.x=.36*stride+bend*.5;
       calf.rotation.x=-bend;
       arm.rotation.x=-.32*stride-.09;
@@ -70,9 +99,15 @@ export function createTrail(canvas) {
   scene.add(light);
   let seed=713;
   const random=()=>((seed=seed*16807%2147483647)/2147483647);
-  const sun=new T.Mesh(new T.CircleGeometry(9,80),new T.MeshBasicMaterial({color:0xd65c29,fog:false}));
-  sun.position.set(2,14,-84);
+  const sun=new T.Mesh(new T.CircleGeometry(9,80),new T.MeshBasicMaterial({color:0xffb332,fog:false}));
+  sun.position.set(1,13,-84);
   scene.add(sun);
+  for (let i=1;i<=5;i++) {
+    const halo=new T.Mesh(new T.CircleGeometry(9+i*2.1,72),
+      new T.MeshBasicMaterial({color:0xffcf50,transparent:true,opacity:.095,fog:false,depthWrite:false}));
+    halo.position.set(1,13,-84-i*.1);
+    scene.add(halo);
+  }
   // Layered ridgelines, trail and pines share one vertex-coloured mesh.
   const positions=[],colors=[];
   function triangle(a,b,c,color) {
@@ -85,10 +120,10 @@ export function createTrail(canvas) {
   }
   for(let layer=0;layer<4;layer++) {
     const z=-71+layer*10;
-    const tone=new T.Color([0xc2ad8c,0x988d75,0x75816d,0x495f52][layer]);
+    const tone=new T.Color([0xe4bc82,0xbea37d,0x9d996d,0x778261][layer]);
     let prev=0;
     for(let x=-110;x<=110;x++) {
-      const y=10-layer*2+3*sin(x*.14+layer*2)+1.3*cos(x*.31+layer)+random()*1.2;
+      const y=6-layer*1.7+Math.min(10,Math.abs(x)*.42)+1.6*sin(x*.19+layer*2)+.85*cos(x*.31+layer)+random()*.7;
       strip([x-1,-3,z],[x-1,prev,z],[x,-3,z],[x,y,z],tone);
       prev=y;
     }
@@ -112,7 +147,7 @@ export function createTrail(canvas) {
       const i=col+35;
       if(!prev || !i) continue;
       const onPath=col>=-1 && col<=2;
-      const tone=new T.Color(onPath?0xf0d3a0:0x898c56).multiplyScalar(.86+.11*random()+.075*sin(d*2+x));
+      const tone=new T.Color(onPath?0xf0d3a0:0x898c56).lerp(new T.Color(onPath?0xffdd92:0xc1b955),valley(d)).multiplyScalar(.86+.11*random()+.075*sin(d*2+x));
       strip(prev[i-1],prev[i],points[i-1],points[i],tone);
     }
     prev=points;
@@ -121,7 +156,9 @@ export function createTrail(canvas) {
     const d=random()*36-2;
     const x=path(d)+(random()<.5?1:-1)*(2.65+random()*17);
     const y=height(x,d);
-    const h=1.1+random()*4.7;
+    const opening=valley(d);
+    if(Math.abs(x-path(d))<opening*9 && d<29) continue;
+    const h=(1.1+random()*4.7)*(1-.63*opening);
     const green=new T.Color([0x153b30,0x2a4934,0x35553b,0x244638][n%4]);
     for(let tier=0;tier<8;tier++) {
       const radius=h*(.19-tier*.017);
@@ -139,6 +176,12 @@ export function createTrail(canvas) {
     const d=random()*27-3;
     const x=path(d)+(i%2?1:-1)*(1.1+random()*6);
     const y=height(x,d);
+    if(d>10 && i%5===0) {
+      const tip=y+.15+random()*.17;
+      const bloom=new T.Color([0xfffcdb,0xffbd32,0xf47734][i%3]);
+      triangle([x-.01,y-.02,-d],[x+.01,y-.02,-d],[x,tip,-d],new T.Color(0x5f712f));
+      strip([x-.055,tip,-d],[x,tip+.047,-d],[x,tip-.044,-d],[x+.055,tip,-d],bloom);
+    }
     triangle([x-.03,y-.03,-d],[x+.03,y-.03,-d],[x+.08,y+random()*.23,-d],new T.Color(i%4?0x596435:0xdba954));
   }
   flush(true);
@@ -157,11 +200,17 @@ export function createTrail(canvas) {
         camera.aspect=w/h;
         camera.updateProjectionMatrix();
       }
-      const d=progress*11;
-      walk(d,(d+.18*sin(.64*d))*PI/.62);
+      const arrival=T.MathUtils.smoothstep(progress,.57,1);
+      const rest=T.MathUtils.smoothstep(progress,.94,1);
+      const d=16*(progress-.03*rest);
+      scene.fog.density=.043-.021*arrival;
+      scene.background.set(0xffebd2).lerp(new T.Color(0xffe1a3),arrival);
+      sun.material.color.set(0xde6a31).lerp(new T.Color(0xfff2a0),arrival);
+      light.intensity=1.65+arrival*1.4;
+      walk(d,(d+.18*sin(.64*d))*PI/.62,rest);
       shadow.position.set(path(d),.014,-d+.05);
-      camera.position.set(path(d)*.78,2.56+progress*.46,6.3-d+progress*1.6);
-      camera.lookAt(path(d)*.8,1.18,-d-3.4);
+      camera.position.set(path(d)*.78,2.04+arrival*1.03,5.15-d+arrival*1.72);
+      camera.lookAt(path(d)*.8,1.12+arrival*.69,-d-3.4);
       renderer.render(scene,camera);
     },
     dispose() {
